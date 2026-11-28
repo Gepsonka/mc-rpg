@@ -7,7 +7,7 @@
 > returns 404 — and no build was tested.
 
 Date: 2026-11-28. Machine: Windows 11, Git Bash. Launcher installed with
-Horizon `nightly-2026-11-22-f1bb66f` (prepared). No Rust toolchain.
+Horizon `nightly-2026-11-22-f1bb66f` (prepared). No Rust toolchain at spike time.
 Experiments (unbuilt, unchecked — see why below): `01-tooling/`.
 
 ## Verdicts
@@ -34,8 +34,8 @@ path also blocked, see Q3).
 
 What is present and verified read-only:
 
-- `horizon-launcher.exe --help` works (about 42 subcommands by count;
-  the "APIs at a glance" docs page says 46).
+- `horizon-launcher.exe --help` works (38 subcommands listed, 39 with the
+  built-in `help`; the "APIs at a glance" docs page says 46).
 - `horizon-launcher rust status` → `Rust 1.99.1 is not installed
   (horizon-launcher rust install). This computer can link the game.`
   The launcher's portable Rust is a separate install from system Rust.
@@ -71,7 +71,8 @@ instead:
 - Wrote minimal hello-world sources under `01-tooling/` (content item +
   code greeter) copied from the docs, clearly marked unbuilt.
 
-Commands: see `docs/dev-setup.md` (all NOT RUN).
+The build and run commands below are NOT RUN (the VERIFIED items above
+are read-only `--help`, `list` and `read` outputs).
 
 Notes from the `--help` outputs and docs:
 
@@ -96,7 +97,7 @@ Commands actually run: only `instance create
 downloads); `play`/`server` were NOT run (out of scope, see above).
 `--trust-native-code` was never passed.
 
-### 3. CI or headless — Partly: static checks are CI-shaped in principle; a headless game run is No (Could not verify)
+### 3. CI or headless — Partly (static checks are CI-shaped in principle; the headless game run Could not verify)
 
 - Static checks look CI-suitable **in principle**: `cargo horizon-mod
   fits` is explicitly documented for "a mod's own scheduled CI";
@@ -107,7 +108,7 @@ downloads); `play`/`server` were NOT run (out of scope, see above).
   without a game install is expected but unverified. **But none of this
   was executed** — the tool is uninstallable — so: Could not verify in
   practice.
-- Running the game headless is **No**: the launcher "starts the game only
+- Running the game headless **Could not verify**: the launcher "starts the game only
   while [a Microsoft] account [owning Java Edition] is signed in" (FAQ);
   signing in was out of scope for this spike, and the client renders with
   wgpu (whether it strictly needs a GPU was not verified here).
@@ -133,9 +134,10 @@ with `horizon-mod.toml`, `assets/`, `data/`, plus for code mods
 `Cargo.toml`, `src/…`, `mod.wasm` — no sibling folders. So a path
 dependency on a sibling folder indeed does not travel (architecture doc's
 claim holds). `Cargo.toml` "depends on horizon-mod-api in
-`.horizon/sdk/`, never on the game's own crates". `native-lock`
-("Generate the registry-only Cargo.lock for one native mod", seen in
-the `horizon-launcher --help` output rather than the docs pages read). None of the three options
+`.horizon/sdk/`, never on the game's own crates". The `native-lock`
+subcommand ("Generate the registry-only Cargo.lock for one native mod")
+appears in the `horizon-launcher --help` output, not in the docs pages
+read. None of the three options
 (published crate, git dependency, deliberate duplication) could be
 tested — no cargo, no registry access.
 

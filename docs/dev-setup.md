@@ -15,8 +15,8 @@
 
 ## Verified so far (spike 01)
 
-- VERIFIED — `horizon-launcher --help` shape (about 42 subcommands; the
-  API-glance page says 46), and the `--help` of `native-build`, `rust`,
+- VERIFIED — `horizon-launcher --help` shape (38 subcommands, 39 with the
+  built-in `help`; the API-glance docs page says 46), and the `--help` of `native-build`, `rust`,
   `instance`, `game-args`, `mods`, `versions`, `server`, `prepare`.
 - VERIFIED — `instance create "mcrpg-spike"` + `instance list` (throwaway
   instance exists; never develop against the real play instance).
@@ -34,8 +34,10 @@
   builds its game files from it; it contains no Mojang code or assets).
 - VERIFIED — the Horizon launcher with an instance (`mcrpg-spike`, created
   as above).
-- BLOCKED — Rust 1.95 or newer (nothing was installed without the
-  maintainer's approval; maintainer has since installed 1.100.1).
+- maintainer-reported, not verified by this spike — Rust 1.95 or newer
+  (nothing was installed by the agent; the maintainer reports 1.100.1
+  plus the C++ Build Tools now present). The only remaining blocker is
+  `cargo-horizon-mod` below.
 - BLOCKED — `cargo-horizon-mod`:
   `cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod`
   (fails while the repo 404s; rerun to update it later).
