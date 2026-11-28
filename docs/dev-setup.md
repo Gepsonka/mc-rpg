@@ -2,27 +2,48 @@
 
 > Status 2026-11-28 (spike 01): the loop below is documented from
 > https://playhorizon.dev/docs but **not yet runnable on this machine** —
-> Rust is not installed and `horizon-rust/horizon` (tool install, SDK,
-> book) returns 404. Steps marked BLOCKED need the repo back and install
-> approval. See `docs/spikes/01-tooling.md` for the evidence.
+> `horizon-rust/horizon` (tool install, SDK, book) returns 404.
+> Update: the maintainer has since installed Rust 1.100.1 and the
+> Microsoft C++ Build Tools on this machine (maintainer-reported, not
+> agent-verified); `cargo-horizon-mod` is still not installable while the
+> repo 404s. See `docs/spikes/01-tooling.md` for the evidence.
+>
+> Step tags: VERIFIED ran on this machine and produced the quoted
+> result. NOT RUN documented on the docs site but never executed here.
+> BLOCKED cannot run until the noted unblock. DOCUMENTED background
+> knowledge from the docs, not a command.
+
+## Verified so far (spike 01)
+
+- VERIFIED — `horizon-launcher --help` shape (about 42 subcommands; the
+  API-glance page says 46), and the `--help` of `native-build`, `rust`,
+  `instance`, `game-args`, `mods`, `versions`, `server`, `prepare`.
+- VERIFIED — `instance create "mcrpg-spike"` + `instance list` (throwaway
+  instance exists; never develop against the real play instance).
+- VERIFIED — `game-args` (read) → `No extra game arguments.`
+- VERIFIED — `rust status` → portable Rust 1.99.1 not installed, and
+  this computer can link the game.
+- VERIFIED — `versions --installed` → `nightly-2026-11-22-f1bb66f prepared`.
+- NOT RUN — everything that builds or starts the game: `--dev-mod`,
+  `native-build`, `build --wasm`, `check`, `fits`, `hooks`, `prepare`,
+  `play`, `server`.
 
 ## Prerequisites
 
-- Your own copy of Minecraft: Java Edition 26.3 (Horizon builds its game
-  files from it; it contains no Mojang code or assets).
-- The Horizon launcher with an instance. This repo uses a throwaway
-  instance named `mcrpg-spike` (created with
-  `horizon-launcher instance create "mcrpg-spike"`); never develop
-  against the real play instance.
-- Rust 1.95 or newer — BLOCKED (nothing installed yet).
-- `cargo-horizon-mod` — BLOCKED:
+- DOCUMENTED — your own copy of Minecraft: Java Edition 26.3 (Horizon
+  builds its game files from it; it contains no Mojang code or assets).
+- VERIFIED — the Horizon launcher with an instance (`mcrpg-spike`, created
+  as above).
+- BLOCKED — Rust 1.95 or newer (nothing was installed without the
+  maintainer's approval; maintainer has since installed 1.100.1).
+- BLOCKED — `cargo-horizon-mod`:
   `cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod`
   (fails while the repo 404s; rerun to update it later).
-- A native mod is compiled by the launcher with its own portable Rust
-  (`horizon-launcher rust install`), not your system Rust — BLOCKED
-  (multi-hundred-MB download; needs approval even after the repo returns).
+- BLOCKED — the launcher's own portable Rust for native mods
+  (`horizon-launcher rust install`), a multi-hundred-MB download needing
+  approval even after the repo returns.
 
-## New mod
+## New mod — NOT RUN
 
 ```bash
 cargo horizon-mod new my-blocks                  # content mod (data only)
@@ -30,18 +51,18 @@ cargo horizon-mod new greeter --template native  # native code mod
 cargo horizon-mod new greeter --template wasm    # WebAssembly code mod
 ```
 
-`new` pins the mod to the current Nightly build and fetches its SDK into
-`.horizon/sdk/` — keep `.horizon/` and `target/` out of git; after a
-fresh clone run `cargo horizon-mod check` in the project to fetch it again.
+DOCUMENTED — `new` pins the mod to the current Nightly build and fetches
+its SDK into `.horizon/sdk/`; keep `.horizon/` and `target/` out of git.
+After a fresh clone, run `cargo horizon-mod check` in the project to
+fetch the SDK again.
 
-## Dev loop
+## Dev loop — NOT RUN
 
 Content mod (no compiler involved): put `--dev-mod "<path-to-mod>"` in
-the launcher's Settings → Game arguments (or `horizon-launcher game-args`
-shows the current value), press Play, and start the game again after each
-edit. Read `logs/latest.log` in the game folder — a file the game can't
-read is logged and skipped. (`--dev-mod` is a game argument, not a
-launcher flag.)
+the launcher's Settings → Game arguments, press Play, and start the game
+again after each edit. Read `logs/latest.log` in the game folder — a
+file the game can't read is logged and skipped. DOCUMENTED: `--dev-mod`
+is a game argument, not a launcher flag.
 
 Code mod, native: `horizon-launcher prepare --version <version>` once
 (or "Prepare & play"), then after each edit
@@ -49,12 +70,12 @@ Code mod, native: `horizon-launcher prepare --version <version>` once
 Only ever pass `--trust-native-code` for our own code. A failed build's
 compiler output is in the build log.
 
-Code mod, WebAssembly: `cargo horizon-mod build --wasm` (first build
-installs the pinned Rust through rustup — needs approval), then copy
+Code mod, WebAssembly: `cargo horizon-mod build --wasm` (the first build
+installs its pinned Rust through rustup — needs approval), then copy
 `target/horizon-mod/<id>.hmod` into the game folder's `horizon-mods/`
 and add `mod.<id>:true` to `horizon-mods.txt`.
 
-## Checks (per mod folder)
+## Checks (per mod folder) — NOT RUN
 
 ```bash
 cargo horizon-mod check                            # package rules + cargo check vs pinned SDK
@@ -65,12 +86,14 @@ cargo horizon-mod hooks <text>                     # offline hook search in the 
 cargo test                                         # unit tests; mod_api::testing::FakeHost for game code
 ```
 
-`review.sh --only static` runs fmt, clippy and `check` per mod;
-`--only tests` runs `cargo test` and `build` (`--wasm` where the manifest
-has a `[wasm]` table). Spike 01 found no difference between these checks
-and the documented commands.
+DOCUMENTED: the WebAssembly `check` needs Rust's
+`wasm32-unknown-unknown` target (`rustup target add
+wasm32-unknown-unknown`). `review.sh --only static` runs fmt, clippy and
+`check` per mod; `--only tests` runs `cargo test` and `build` (`--wasm`
+where the manifest has a `[wasm]` table). Spike 01 found no difference
+between these checks and the documented commands.
 
-## Sharing and publishing
+## Sharing and publishing — DOCUMENTED
 
 `cargo horizon-mod build` packs the mod into
 `target/horizon-mod/<id>.hmod` (flat zip: manifest, `assets/`, `data/`,

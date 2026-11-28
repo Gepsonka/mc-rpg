@@ -1,5 +1,11 @@
 # Spike 01: Tooling, dev loop and shared code
 
+> Update (2026-11-28, after the agent run): the maintainer installed
+> Rust 1.100.1 and the Microsoft C++ Build Tools on this machine, so the
+> "no Rust toolchain" part of Q1 below is outdated. `cargo-horizon-mod`
+> is still not installable — `github.com/horizon-rust/horizon` still
+> returns 404 — and no build was tested.
+
 Date: 2026-11-28. Machine: Windows 11, Git Bash. Launcher installed with
 Horizon `nightly-2026-11-22-f1bb66f` (prepared). No Rust toolchain.
 Experiments (unbuilt, unchecked — see why below): `01-tooling/`.
@@ -17,14 +23,19 @@ cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horiz
 
 (Rust 1.95+ required, per the "Make a mod" docs page), but
 `https://github.com/horizon-rust/horizon` returns **HTTP 404**
-(verified once with `curl -sI`, 2026-11-28, as instructed — not repeated).
-So both prerequisites fail at once: no Rust, and the repo the tool
-installs from is gone. The companion `horizon-rust/horizon-mods` registry
-repo 404s the same way (publish path also blocked, see Q3).
+(verified once with `curl -sI`, 2026-11-28). Re-checked the same day:
+the `horizon-rust` org page and the GitHub API record for the repo both
+return 404; the crates.io API answered 403 to a bare HEAD request for
+`cargo-horizon-mod` (inconclusive — it neither confirms nor denies a
+published crate). So both prerequisites fail at once: no Rust toolchain
+at the time, and the repo the tool installs from is gone. The companion
+`horizon-rust/horizon-mods` registry repo 404s the same way (publish
+path also blocked, see Q3).
 
 What is present and verified read-only:
 
-- `horizon-launcher.exe --help` works (launcher has 40+ commands).
+- `horizon-launcher.exe --help` works (about 42 subcommands by count;
+  the "APIs at a glance" docs page says 46).
 - `horizon-launcher rust status` → `Rust 1.99.1 is not installed
   (horizon-launcher rust install). This computer can link the game.`
   The launcher's portable Rust is a separate install from system Rust.
@@ -38,23 +49,18 @@ Needs (from docs): Rust 1.95+ (only to install the tool), the launcher
 with an instance (to play), and — for `prepare` only — Java 25 plus a
 played-once copy of Minecraft: Java Edition 26.3.
 
-Blockers (need user approval / upstream fix — orchestrator asks the user):
-
-1. Install system Rust (e.g. rustup) — blocked by hard rule 1 (no installs).
-2. `horizon-rust/horizon` must be reachable again (or a mirror published);
-   until then the install command, the modding book, `cargo horizon-mod
-   hooks`, the SDK rustdoc, and the server install script all fail.
-
-Cheapest next step: wait for / request repo access, then
-`rustup` → install command above → `cargo horizon-mod new` (fetches the
-SDK into `.horizon/sdk/`) in this order; each step is independently
-verifiable.
+Blockers and the order to clear them: see "Blockers and next steps" at
+the end (each blocker is stated once, there).
 
 ### 2. Build and run hello-world mods — Could not verify (blocked)
 
 No part of the build-and-run loop could be executed: every build command
 needs the missing tool, and every run command needs starting the game
-(forbidden: sign-in rule, do-not-start rule). What was done instead:
+(starting it needs a signed-in account owning Java Edition, and running
+it was out of scope for this spike). The exact commands live in one
+place — `docs/dev-setup.md`, where every step is tagged VERIFIED, NOT
+RUN, BLOCKED or DOCUMENTED — and are not repeated here. What was done
+instead:
 
 - Verified the launcher-side commands exist with the documented shape:
   `native-build [FOLDER] --instance --version --trust-native-code`
@@ -65,61 +71,46 @@ needs the missing tool, and every run command needs starting the game
 - Wrote minimal hello-world sources under `01-tooling/` (content item +
   code greeter) copied from the docs, clearly marked unbuilt.
 
-Exact commands as documented (docs site, 2026-11-28), for `docs/dev-setup.md`:
+Commands: see `docs/dev-setup.md` (all NOT RUN).
 
-```bash
-cargo horizon-mod new my-blocks                    # content mod
-cargo horizon-mod new greeter --template native   # native code mod
-cargo horizon-mod new greeter --template wasm      # WebAssembly code mod
-cargo horizon-mod hooks block break                # offline hook search (pinned SDK)
+Notes from the `--help` outputs and docs:
 
-# Dev loop, content mod: launcher Settings -> Game arguments:
---dev-mod "/path/to/ruby"                          # then press Play; clear when done
-cargo horizon-mod run --game <path>                # alternative with self-built client
+- `--dev-mod` is a **game** argument (Game arguments field), not a
+  launcher CLI flag (`horizon-launcher --help` has no such flag).
+  `horizon-mods.txt` + `horizon-mods/` confirmed by the "Content mods"
+  page.
+- A WebAssembly build "installs its pinned Rust through rustup the first
+  time" — the wasm path also triggers a download install, so it needs
+  the maintainer's approval like any install.
+- Untried alternatives visible in `horizon-launcher --help`:
+  `developer-install` (a local unsigned developer build from a trusted
+  checkout) and `import-build` (install a game program built on a fork's
+  Actions). Neither was attempted.
+- Whether a hand-written `[native]` table could skip `cargo-horizon-mod`
+  is not stated in the docs read (the `[native]` table is described only
+  as written by `new`).
 
-# Share a content mod (no compiler involved):
-cargo horizon-mod build                            # -> target/horizon-mod/<id>.hmod
-cargo horizon-mod check target/horizon-mod/<id>.hmod
-
-# Native mod, per instance (launcher compiles with its own Rust):
-horizon-launcher prepare --version <version>       # or "Prepare & play" in the UI
-horizon-launcher native-build . --instance "My Instance" --trust-native-code
-
-# WebAssembly mod (needs rustup wasm32-unknown-unknown target, first build):
-cargo horizon-mod build --wasm
-# then copy target/horizon-mod/<id>.hmod into the game folder's
-# horizon-mods/ and add the line "mod.<id>:true" to horizon-mods.txt
-
-cargo horizon-mod update                           # move pin to a newer build
-cargo horizon-mod fits                             # does the mod fit the current Nightly?
-```
-
-Corrections to repo lore: `--dev-mod` is a **game** argument (Game
-arguments field), not a launcher CLI flag (`horizon-launcher --help` has
-no such flag). `horizon-mods.txt` + `horizon-mods/` confirmed by the
-"Content mods" page. A WebAssembly build "installs its pinned Rust
-through rustup the first time" — i.e. the wasm path also triggers a
-(download) install, so it needs the same approval as system Rust.
-
-Commands run under the spike allowance: only `instance create
+Commands actually run: only `instance create
 "mcrpg-spike"` (plus read-only `--help`/`list`/reads). `prepare`,
 `native-build`, `mods install`, and `rust install` were NOT run (large
-downloads); `play`/`server` were NOT run (sign-in / do-not-start rules).
+downloads); `play`/`server` were NOT run (out of scope, see above).
 `--trust-native-code` was never passed.
 
-### 3. CI or headless — Partly (CI-shaped, but unrunnable today)
+### 3. CI or headless — Partly: static checks are CI-shaped in principle; a headless game run is No (Could not verify)
 
 - Static checks look CI-suitable **in principle**: `cargo horizon-mod
   fits` is explicitly documented for "a mod's own scheduled CI";
   `cargo horizon-mod check` has `--json` "for scripts"; the registry runs
   the same `check` on the submitted file (size, SHA-256, manifest,
-  content — "without running any code"). Content `build`/`check` need no
-  compiler and, per docs, no game install. **But none of this was
-  executed** — the tool is uninstallable — so: Could not verify in practice.
+  content — "without running any code"). Content `build` involves no
+  compiler and `check` runs no mod code (docs); whether either runs
+  without a game install is expected but unverified. **But none of this
+  was executed** — the tool is uninstallable — so: Could not verify in
+  practice.
 - Running the game headless is **No**: the launcher "starts the game only
   while [a Microsoft] account [owning Java Edition] is signed in" (FAQ);
-  sign-in is forbidden by the spike rules, and the client needs a GPU
-  (wgpu) anyway.
+  signing in was out of scope for this spike, and the client renders with
+  wgpu (whether it strictly needs a GPU was not verified here).
 - A headless dedicated server exists (`horizon-server init/start/status/
   cmd/logs ...`, "for a VPS or a headless machine"), and a vanilla
   server folder works as-is — but its install script downloads from the
@@ -130,8 +121,10 @@ downloads); `play`/`server` were NOT run (sign-in / do-not-start rules).
   running game anyway. Not attempted (would mean starting game code).
 
 Fallback for now: CI can at most assert "toolchain installable" (fails
-today); real check/build/run jobs unblock with Q1. No GPU is needed for
-`check`/`build`/`fits` per docs.
+today); real check/build/run jobs unblock with Q1. Whether
+`check`/`build`/`fits` need a game install or a GPU is expected but
+unverified — the docs only say content `build` involves no compiler and
+`check` runs no mod code.
 
 ### 4. Sharing code between mods — Could not verify; recommendation given
 
@@ -140,8 +133,9 @@ with `horizon-mod.toml`, `assets/`, `data/`, plus for code mods
 `Cargo.toml`, `src/…`, `mod.wasm` — no sibling folders. So a path
 dependency on a sibling folder indeed does not travel (architecture doc's
 claim holds). `Cargo.toml` "depends on horizon-mod-api in
-`.horizon/sdk/`, never on the game's own crates"; `native-lock`
-generates the registry-only `Cargo.lock`. None of the three options
+`.horizon/sdk/`, never on the game's own crates". `native-lock`
+("Generate the registry-only Cargo.lock for one native mod", seen in
+the `horizon-launcher --help` output rather than the docs pages read). None of the three options
 (published crate, git dependency, deliberate duplication) could be
 tested — no cargo, no registry access.
 
@@ -200,36 +194,18 @@ reference "How Horizon is built") says new work is LGPL-3.0-or-later
 (pre-move code stays MIT). Unresolvable while the repo is unreachable —
 constraint stands.
 
-## Files changed
+## Blockers and next steps
 
-- `docs/spikes/01-tooling.md` (this file)
-- `docs/spikes/01-tooling/{README.md,hello-content/…,hello-code/…}`
-  (unbuilt hello-world examples)
-- `docs/dev-setup.md` (dev loop: verified steps vs blocked steps)
-- `docs/feasibility.md` (tooling rows updated — see diff)
+Each blocker is stated once, here (Q1–Q6 give the evidence).
 
-## Checks
-
-- `which cargo rustc rustup cargo-horizon-mod` → all missing (Q1 evidence)
-- `horizon-launcher --help`, `native-build --help`, `rust --help`,
-  `rust status`, `instance --help`, `instance create/list`,
-  `game-args`, `game-args --help`, `mods --help`, `versions --help`,
-  `versions --installed`, `server --help`, `prepare --help` → all read
-  or allowance-covered; outputs quoted above
-- `curl -sI https://github.com/horizon-rust/horizon` → `HTTP/1.1 404
-  Not Found` (one check, not repeated)
-- `curl -s https://playhorizon.dev/docs/<page>` for make-a-mod,
-  mod-manifest, mod-code, content-mods, test-a-mod, publish-a-mod, apis,
-  faq, hosting, agents (+ 404-probes) → bodies extracted, commands above
-  quoted from them
-- `cargo fmt/clippy/test`, `cargo horizon-mod check/build`:
-  NOT RUNNABLE (no toolchain; forbidden installs) — stated, not faked
-- `git status` clean at the end; no processes started; /tmp scratch
-  (`hz-*`) removed
-
-## Open questions
-
-- None for the orchestrator beyond the blockers: (a) approve Rust +
-  launcher-toolchain installs when the user is ready; (b) upstream
-  `horizon-rust/horizon` access restores tool, book, SDK, server script.
-  Cheapest next step is (b), then (a) — both outside this session's rules.
+1. `horizon-rust/horizon` reachable again (or a mirror published):
+   unblocks the tool install, the SDK fetch, the modding book, and the
+   server install script.
+2. Maintainer-approved installs: system Rust (the maintainer reports
+   1.100.1 plus the C++ Build Tools now present) and the launcher's
+   portable Rust (`rust install`, a multi-hundred-MB download).
+3. Then, in order: `cargo install …` → `cargo horizon-mod new` (fetches
+   the SDK into `.horizon/sdk/`) → `check`/`build` the `01-tooling/`
+   examples → `native-build` for `mcrpg-spike`. Each step is
+   independently verifiable; pass `--trust-native-code` only for our own
+   code.

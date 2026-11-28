@@ -10,5 +10,6 @@ capabilities = ["registries"]
 # The [native] table (exact Horizon build pin) or the [wasm] table
 # (mod.wasm hash) is written by `cargo horizon-mod new --template ...`
 # and `cargo horizon-mod build --wasm`. It is deliberately absent here:
-# the tool could not be installed during this spike (see ../01-tooling.md),
-# so no table was generated and nothing here was built or checked.
+# the tool could not be installed during this spike (see
+# ../../01-tooling.md), so no table was generated and nothing here was
+# built or checked.

@@ -3,7 +3,7 @@
 // Provenance: copied verbatim from the "Mod code" docs page
 // (https://playhorizon.dev/docs/mod-code, 2026-11-28), HTML entities
 // unescaped. NOT compiled: no Rust toolchain or cargo-horizon-mod was
-// available (see ../01-tooling.md). The same source builds as a native
+// available (see ../../01-tooling.md). The same source builds as a native
 // mod (--template native) or a WebAssembly mod (--template wasm); only
 // the build differs.
 
