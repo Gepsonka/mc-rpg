@@ -1,0 +1,8 @@
+id = "spike_hello"
+name = "Spike Hello"
+version = "0.1.0"
+description = "Hello-world content mod for spike 01 (NOT a real mod; never copy under mods/)."
+authors = ["Horizon RPG spike 01"]
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
