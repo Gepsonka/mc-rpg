@@ -114,8 +114,9 @@ check() {
   fi
 }
 # Every directory holding a horizon-mod.toml is a mod; every Cargo.toml root (not under target/ or .horizon/) a crate.
-mod_dirs() { find . -name horizon-mod.toml -not -path '*/target/*' -not -path '*/.horizon/*' -not -path '*/node_modules/*' -exec dirname {} \; | sort; }
-crate_dirs() { find . -name Cargo.toml -not -path '*/target/*' -not -path '*/.horizon/*' -exec dirname {} \; | sort; }
+# docs/ holds spike experiments (unbuilt examples kept as evidence), not real mods: they are never built or checked.
+mod_dirs() { find . -name horizon-mod.toml -not -path './docs/*' -not -path '*/target/*' -not -path '*/.horizon/*' -not -path '*/node_modules/*' -exec dirname {} \; | sort; }
+crate_dirs() { find . -name Cargo.toml -not -path './docs/*' -not -path '*/target/*' -not -path '*/.horizon/*' -exec dirname {} \; | sort; }
 has_horizon_mod() { cargo horizon-mod --help > /dev/null 2>&1; }
 
 if [[ "$ONLY" == "static" ]]; then
