@@ -1,9 +1,10 @@
-//! Sketch: the rune payload both `rpg_runes` (writer) and `rpg_weapons` /
-//! `rpg_armor` (readers) would share if per-stack mod bytes exist.
+//! Sketch: the canonical rune payload format for `rpg_runes`.
 //!
-//! NOT game code: pure encode/decode of the bytes that would be stored with
-//! `set-data`-style per-stack storage. Mirrors the fork snapshot's limits
-//! (4 KiB per stack) with our own cap far below it.
+//! Written and read by `rpg_runes` only: no other mod can read per-stack
+//! bytes through the item API (each mod reads just its own `horizon:<mod>`
+//! key), so partners receive digests over the `inter-mod` bus instead.
+//! Mirrors the fork snapshot's limits (4 KiB per stack) with our own cap
+//! far below it.
 //!
 //! Standalone: `rustc --test rune-data.rs` (needs no SDK, no game).
 
