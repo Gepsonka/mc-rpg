@@ -1,0 +1,16 @@
+{
+  "note": "SKETCH, NOT CHECKED. Hand-written 2026-11-28 for spike 04; no toolchain was available to run cargo horizon-mod check. Vanilla 26.3 item-definition format as loaded by Horizon's item_model loader (model/composite/condition/select/range_dispatch/special). Path if used: assets/rpg_fx/items/rune_blade.json. The driving values (custom_model_data floats) stand for rune combination indices; who writes them onto a modded stack is the open point in 04-client-fx.md Q2/Q5.",
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      { "when": "0", "model": { "type": "minecraft:model", "model": "rpg_fx:item/rune_blade_plain" } },
+      { "when": "1", "model": { "type": "minecraft:model", "model": "rpg_fx:item/rune_blade_fire" } },
+      { "when": "2", "model": { "type": "minecraft:model", "model": "rpg_fx:item/rune_blade_water" } },
+      { "when": "3", "model": { "type": "minecraft:model", "model": "rpg_fx:item/rune_blade_fire_water" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "rpg_fx:item/rune_blade_plain" }
+  },
+  "hand_animation_on_swap": true
+}
