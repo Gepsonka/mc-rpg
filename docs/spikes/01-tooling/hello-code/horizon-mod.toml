@@ -1,0 +1,14 @@
+id = "spike_greeter"
+name = "Spike Greeter"
+version = "0.1.0"
+description = "Hello-world code mod for spike 01 (NOT a real mod; never copy under mods/)."
+authors = ["Horizon RPG spike 01"]
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+# The [native] table (exact Horizon build pin) or the [wasm] table
+# (mod.wasm hash) is written by `cargo horizon-mod new --template ...`
+# and `cargo horizon-mod build --wasm`. It is deliberately absent here:
+# the tool could not be installed during this spike (see ../01-tooling.md),
+# so no table was generated and nothing here was built or checked.
