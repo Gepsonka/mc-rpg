@@ -5,21 +5,27 @@
 // the real `horizon-mod-api` rustdoc once the toolchain is unblocked.
 //
 // The loop: /sentinel spawns a marked iron golem; each tick mends it and
-// re-shows its star display; a player's blow is divided by 3; right-click
-// reports health; its fall smokes, sounds and is announced. Adapted from
+// notes where its star display would be re-shown; a player's blow is
+// divided by 3; right-click reports health. Death smoke/sound/announce
+// (entity_died + effects) is described in ../03-entities.md Q7, not coded
+// here. Adapted from
 // crates/horizon-mod-sdk/examples/cells (docs/mods.md "Mobs of the mod").
+// Numbers below (health 40.0, divisor 3.0) are the sketch author's own;
+// the fork's example and its test use 20 health.
 
 use horizon_mod_sdk::server::{ModEntity, Player, SpawnOptions, entities};
 
 // Fork: kind must be vanilla; `tag` is the mod's own name for it.
-// Ref: docs/api/mods-reference.md "entities" (spawn-options); WIT entities.
+// Ref: docs/api/mods-reference.md:1365-1404 and
+// crates/horizon-mod-sdk/wit/horizon.wit:1426-1486.
 const KIND: &str = "minecraft:iron_golem";
 const TAG: &str = "sentinel";
 
 fn summon(dim: &str, x: f64, y: f64, z: f64, name: &str) -> Result<u32, String> {
     // Returns the entity id at once; the mob exists from the end of the call.
     // Fails for an unknown kind, past 32 spawns a call / 1024 mobs of the mod,
-    // another dimension, and inside mid-tick hooks (entity_hurt, blows).
+    // another dimension, and inside mid-tick hooks (entity_hurt, blows)
+    // (docs/api/mods-reference.md:1404).
     entities::spawn(
         dim,
         x,
@@ -33,9 +39,11 @@ fn summon(dim: &str, x: f64, y: f64, z: f64, name: &str) -> Result<u32, String> 
 }
 
 fn each_tick(tick: u64, mobs: &[ModEntity]) {
-    // entity_tick: the mod's mobs, up to 512 first-by-id per call.
+    // entity_tick: the mod's mobs, up to 512 first-by-id per call
+    // (docs/mods.md:1293).
     // Steering an AI-off mob = teleport/push here; vanilla pathfinding is
-    // unavailable to mods ("the mod's own AI goals ... not yet").
+    // unavailable to mods ("the mod's own AI goals ... not yet",
+    // docs/mods.md:1314-1319).
     for m in mobs {
         if m.tag == TAG && !m.dying {
             // ...re-show + re-ride the star display (displays are unsaved)...

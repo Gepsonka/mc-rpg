@@ -10,9 +10,11 @@ Two sources disagree on the shape of the API, so every finding below is
 labelled:
 
 - **fork (snapshot `b98aa12`, 2026-10-29, WIT `horizon:mods@0.1.0`)** — a
-  third-party copy of Horizon, read-only. It proves what the engine *can*
-  do (a working `entities` capability with an example mod and passing test
-  scripts), not what the current official API offers.
+  third-party copy of Horizon. It shows what the engine *can* do (an
+  `entities` capability described alongside an example mod and test
+  scripts), not what the current official API offers. The fork's
+  `tests/*.toml` scripts and the `cells` example were read only;
+  nothing was built or run.
 - **official docs (playhorizon.dev, API `0.2`, `mod_api::Hooks`)** — the
   current documented API. Its detail lives in the modding book in
   `horizon-rust/horizon`, which still returns **HTTP 404** (re-checked
@@ -27,21 +29,28 @@ official 0.2 API.
 
 ## Verdicts
 
-### 1. Can a code or content mod register a new entity type? — No (fork); Could not verify (official)
+### 1. No (fork); Could not verify (official): can a code or content mod register a new entity type?
 
-**Fork: No.** A server mod spawns only vanilla kinds. `spawn-options.kind`
-is "a vanilla mob: `minecraft:zombie`, or just `zombie`" and "an error for
-an unknown kind" (`docs/api/mods-reference.md:1365-1410`, "Mobs of the mod"
-in `docs/mods.md:1255-1319`). There is no registry hook, no entity JSON
-format, and no `entity` entry in the content-mod fence (content is
-blocks/items/tags/recipes/loot/models/textures/structures only —
-`docs/mods.md:395-446`). `docs/modpacks.md:177` schedules "Entities: types,
-attributes, AI goals and brains, spawning" for API **0.5**, i.e. not built
-even in the fork. Verified by: fork WIT
+**Fork: No.** A server mod spawns only vanilla kinds. The `spawn` row says
+"an error for an unknown kind" (`docs/api/mods-reference.md:1404`), and
+`spawn-options.kind` is "a vanilla mob: `minecraft:zombie`, or just
+`zombie`" (same table). There is no registry hook, no entity JSON format,
+and no `entity` entry in the content-mod fence, which the fork states as:
+"It adds blocks and items by declaring them in
+`data/<id>/horizon/block/*.json` and `data/<id>/horizon/item/*.json`, each
+copying a vanilla template" (`docs/mods.md:398-400`). `docs/modpacks.md:177`
+schedules "Entities: types, attributes, AI goals and brains, spawning" for
+API **0.5**, i.e. not built even in the fork. Read, not run: fork WIT
 (`crates/horizon-mod-sdk/wit/horizon.wit:1426-1486`), the reference
-(`docs/api/mods-reference.md:1369`), and the working example
+capability intro (`docs/api/mods-reference.md:1369`), and the example
 (`crates/horizon-mod-sdk/examples/cells/tests/entities.toml`, `/sentinel`
 spawns `minecraft:iron_golem` under the mod's own tag `sentinel`).
+
+**Fork status of the capabilities used here:** `entities`, `displays`,
+`menus` and `game-events` are server-mod capabilities, `api = "0.3"`,
+**experimental** (`docs/api/mods-reference.md:1369`, `:1055`, `:1015`,
+`:1547`; experimental "may change in any release", `docs/mods.md:389`),
+so a mod using them is `side = "server"` (`docs/mods.md:489`).
 
 **Official docs: Could not verify either way.** The content-mods page
 documents blocks and items only — no entity declaration format. It does
@@ -62,7 +71,16 @@ in the world save, so the mod re-finds its mobs after a restart; a mod
 that is turned off leaves its mobs standing as plain mobs
 (`docs/mods.md:1288-1319`).
 
-### 2. Own model, textures and animations in the blocky style? — No; Partly via display overlays (fork)
+**Native route: Could not verify.** The official modpacks page says new
+mob behaviour "must be ported by hand as a Horizon native mod", and the
+official mod-code page lists "Reach the game's own code (native mods
+only)" as a documented route — but its chapter (`concepts/native-route.md`)
+is in the unreachable repo, so whether a native mod can reach further
+entity internals (new types, custom hitboxes) is unverified. The project
+rule stands regardless: prefer WebAssembly where the API allows
+(`docs/feasibility.md`, constraint 4).
+
+### 2. No; Partly via display overlays (fork): own model, textures and animations in the blocky style?
 
 **Fork: No custom entity models.** "Not yet. Free model files
 (Blockbench/GeckoLib): a display is a block, an item or text"
@@ -83,7 +101,14 @@ nether-star item display over its head
 Consequences for the art style: an `item_display` can show a **content-mod
 item with a custom blocky model and texture**, so the visible part of a
 "new mob" can be 100% our pixels — but it is a rigid prop, not a rigged
-body. Animation is limited to per-tick `teleport`/`push` steering plus the
+body, **and only on clients that have the content mod**: registries (new
+blocks and items) are not synced — "a vanilla client joins but does not
+see a server mod's blocks" (`docs/mods.md:1509-1512`; likewise `:1356`)
+— and the official docs refuse clients whose content mods differ. A
+vanilla client without the content would see at most the invisible base
+mob and none of the custom model. Displays of vanilla blocks/items/text
+need no extra content and stay vanilla-visible (see Q5). Animation is
+limited to per-tick `teleport`/`push` steering plus the
 client interpolating display transforms (up to 59 ticks per `move`); there
 are no skeletal/frame animations and no per-limb control.
 
@@ -92,7 +117,7 @@ blocks and items (confirmed, content-mods page), which is exactly what the
 display fallback consumes — but whether the official 0.2 API exposes
 `invisible` mobs and ridable displays is behind the 404.
 
-### 3. Custom AI (goals, pathfinding, attack patterns, phases) and custom attributes? — Partly (steering, no goals); attributes No except health
+### 3. Partly (steering, no goals); attributes No except health: custom AI, attack patterns, phases and attributes?
 
 **Fork: no AI-goals API and no pathfinding API.** "Not yet … the mod's own
 AI goals (it moves a mob with `teleport` and `push` each tick)"
@@ -133,7 +158,7 @@ minions later" is implementable as spawn-health + hurt divisor per tag;
 **Official docs: Could not verify.** Parts ("give your own entities
 behaviour") may cover some of this; the chapter is unreachable.
 
-### 4. Natural spawning and summoning? — No rules; manual spawning Likely; summoning Likely with one restriction
+### 4. Partly: no natural-spawn rules; manual spawning and summoning Likely (fork)
 
 **Fork: no natural-spawn rules.** Nothing in `entities` hooks spawns by
 biome/region/structure; `game-events` explicitly lists "mob spawns and
@@ -157,43 +182,59 @@ from "commands, ticks, joins, menu clicks, block events"
 right-click summon or a boss add-phase is straightforward. Restriction: no
 spawning "in the hooks the game runs mid-tick (`entity_hurt` and the item
 hooks' blows)". Item `used`/`used-on-block` are heard "at the tick's end"
-(`docs/mods.md:1138-1195`), i.e. *not* mid-tick, so a necromancer staff
+(`docs/mods.md:1155-1163), i.e. *not* mid-tick, so a necromancer staff
 that summons on right-click should be allowed — but this combination was
-not exercised by any example and needs an in-game test.
+not exercised by any example that was run (the fork's examples were read
+only) and needs an in-game test. Note the item-use path needs the mod to
+claim the staff's item id (server `item-hooks` claims, `docs/mods.md:1155`) and
+a non-sneaking player: "a sneaking player keeps vanilla's use"
+(`docs/mods.md:1158-1163).
 
 **Official docs: Could not verify** (spawn hooks are not on any reachable
 page; data-pack worldgen is explicitly "not applied from data packs yet",
 mods page).
 
-### 5. Sync to clients; what do vanilla clients see? — Likely fine, because everything is vanilla packets
+### 5. Partly (fork, needs in-game confirmation); Could not verify (official): sync to clients and vanilla-client view
 
-**Fork: Likely.** Server mods "use only vanilla messages, so any client,
-vanilla or Horizon, can join" (`docs/mods.md:1500-1512`). Concretely: a mod
-mob *is* a vanilla mob on the wire (hitbox, movement, vanilla damage and
-death), so a vanilla client sees it as that kind with the mod's `name` tag
-and current health — no client mod needed, nothing to sync. Displays are
-vanilla display entities "sent to the players in its dimension (clients
-joining later get it too)" (`docs/mods.md:985-993`); particles/sounds are
-"the game's own packets, so Horizon and vanilla clients both get them"
-(`docs/mods.md:803-850`). Registry sync is the known gap ("a vanilla client
-does not see a server mod's blocks", `docs/mods.md:1356`), but it does not
-apply here: mobs and displays are entities, not registry content. Two
-caveats needing an in-game check: the `invisible` flag's exact look on a
-vanilla client (base hidden, nameplate behaviour), and health-bar/name
+**Fork: Partly.** Server mods "use only vanilla messages, so any client,
+vanilla or Horizon, can join" (`docs/mods.md:1500-1512`). What that covers
+depends on what the mob shows:
+
+- A mod mob as a plain vanilla kind (no `invisible`, no custom displays)
+  *is* a vanilla mob on the wire — hitbox, movement, vanilla damage and
+  death — so a vanilla client sees it as that kind with the mod's `name`
+  tag and current health. No client mod needed, nothing to sync.
+- Particles/sounds are "the game's own packets, so Horizon and vanilla
+  clients both get them" (`docs/mods.md:803-850`). Displays of vanilla
+  blocks/items/text are vanilla display entities "sent to the players in
+  its dimension (clients joining later get it too)"
+  (`docs/mods.md:985-993`) — vanilla-visible in principle.
+- A custom-model mob (the Q2 fallback: `invisible` base + `item_display`
+  of a content-mod item) needs the content mod on the client. Registries
+  (new blocks and items) are not synced: "a vanilla client joins but does
+  not see a server mod's blocks" (`docs/mods.md:1509-1512`; likewise
+  `:1356`), and the official docs refuse clients whose content mods
+  differ. A vanilla client without the content would see at most the
+  invisible base mob and none of the custom model.
+
+So the earlier draft's "the registry-sync gap does not apply here" was
+wrong: it does not apply to plain-kind mobs, but it squarely applies to
+custom-model mobs. Two further caveats needing an in-game check: the
+`invisible` flag's exact look on a vanilla client, and health-bar/name
 fidelity for `set-health`-driven phases.
 
-**Official docs:** consistent in spirit — "a mod that runs on both sides
-must match the server's" and mismatched content mods are refused on join
-(mods page; content-mods multiplayer section) — but the entity-sync path
-is Could not verify behind the book.
+**Official docs: Could not verify.** Consistent in spirit — "a mod that
+runs on both sides must match the server's" and mismatched content mods
+are refused on join (mods page; content-mods multiplayer section) — but
+the entity-sync path is behind the book.
 
-### 6. Villager-like NPC with dialogue and trade? — Partly (interaction yes, trade via menus, dialogue via chat/screens)
+### 6. Partly: villager-like NPC with dialogue and trade?
 
 **Fork: Partly.** The test sandbox itself allows `villager` as a mod-mob
 kind (`docs/mods.md:289`), and any mob with `takes_use` fires
-`entity_used(player, entity)` on right-click ("a right click … reaches
-`entity_used` and does nothing else, unless the player is sneaking";
-`docs/mods.md:1288-1319`). Dialogue: `players.tell`/`broadcast` (chat) works
+`entity_used(player, entity)` on right-click ("a right click reaches
+`entity_used` and does nothing else, unless the player is sneaking",
+`docs/mods.md:1281-1282`). Dialogue: `players.tell`/`broadcast` (chat) works
 everywhere including vanilla clients; richer screens need the client half
 (`network` + `ui` widgets) and therefore a Horizon client with the mod
 (`docs/mods.md:1196-1253`). Trade: no villager-trade-GUI hook exists, but
@@ -210,18 +251,26 @@ UI on vanilla clients.
 principle (Parts chapter unreachable; custom screens unverified — see spike
 05).
 
-### 7. Fallback: how far do re-skinned, re-tuned vanilla mobs go? — Likely far (this is the designed path, not a hack)
+### 7. Partly: a limited re-skin, not brand-new mobs — how far does the fallback go?
 
-The fork's `entities` capability *is* the fallback made official: pick the
+**Conflict with design section 9.** `docs/design.md` §9 decides "brand
+new models and AI (not re-skins)". That is unmet without upstream entity
+types and models (proposals 1 and 2 below). The maintainer must choose
+between re-skinned vanilla mobs with display props, and waiting for
+upstream. Everything below is the re-skin path and its honest limits.
+
+The fork's `entities` capability is that re-skin path: pick the
 closest vanilla body, rename it, set spawn-health, scale player damage
 through it, steer or keep its AI, overlay display props, interact on
-right-click, announce deaths. The `cells` `/sentinel` example exercises the
+right-click, announce deaths. The `cells` `/sentinel` example describes the
 whole loop (spawn → scale damage → mend per tick → right-click reply →
-death effects) with a sandbox test (`tests/entities.toml`). Honest limits
-of the fallback, all fork-verified:
+death effects); its sandbox test script (`tests/entities.toml`) was read,
+not run. Honest limits
+of the fallback, all read from the fork (not run):
 
 - silhouette, hitbox, sounds and base loot are the kind's (loot "drops as
-  vanilla's", reference `:1418-1432`; custom drop tables unverified);
+  vanilla's", reference `:1418-1432`; custom drop tables unverified) —
+  these are the "not re-skins" gap in design §9, not details;
 - no custom attributes beyond health-at-spawn and the hurt divisor;
 - no reaction to non-player damage; no ranged-kill notices;
 - no biome spawn rules, no boss bar (no boss-bar API anywhere in the fork
@@ -230,19 +279,27 @@ of the fallback, all fork-verified:
   does) and capped (1024/mod, 16 riding one mob);
 - 1024 mobs per mod, 32 spawns per call, one dimension simulated "for now".
 
+**Official docs: Could not verify.** The reachable pages name no
+re-skin mechanism and no entity hooks; the Parts chapter that would
+confirm or deny them is unreachable.
+
 ## What this decides for the design
 
 - `rpg_mobs`: no new entity types, models or AI goals. The bestiary is a
   cast of *marked, renamed, re-statted vanilla kinds* with display-model
-  props (custom blocky item models from content mods) and per-tick steering
-  for special movers. Mob roster per region (design §9, Open) must be picked
-  from vanilla kinds.
+  props (custom blocky item models from content mods — clients need that
+  content mod installed, else they see the plain/invisible base) and
+  per-tick steering for special movers. Mob roster per region (design §9,
+  Open) must be picked from vanilla kinds, and §9's "not re-skins"
+  stands unmet: maintainer decision needed (re-skin vs waiting for
+  upstream proposals 1–2).
 - `rpg_bosses`: phases (tick + health thresholds), arenas (`set-blocks`),
   summoning (`spawn` adds), scaling with nearby players (`players.online()`)
   are all assemblable. No boss bar — design around nameplates, chat and
   effects (design §10 stays valid, "which boss is where" still Open).
 - `rpg_npcs`: villager-kind mobs + right-click + chat dialogue + chest-menu
-  shops works on vanilla clients too. Custom dialogue UI stays with spike 05
+  shops works on vanilla clients too (chat and chest menus are vanilla-safe;
+  custom-model bodies are not — see Q5). Custom dialogue UI stays with spike 05
   (client UI); custom NPC models use the Q2 display fallback.
 - The necromancer (design §3/§4) summons via `spawn` on item use
   (tick's-end hook, Likely) — confirm in game; never from inside damage
@@ -260,14 +317,14 @@ of the fallback, all fork-verified:
 ## Examples
 
 `03-entities/` (next to this document, never under `mods/`): sketches only,
-**not run** — the fork was never built (untrusted, read-only) and the
+**not run** — the fork snapshot was only read, never built or run, and the
 official toolchain is uninstallable while `horizon-rust/horizon` 404s.
 
 - `README.md` — what each file is and its verification status.
 - `sentinel-sketch.rs` — the per-tick steer / hurt-scale / right-click loop
   in the fork's server-mod shape, every call annotated with its fork
   citation. Illustrates Q3–Q6, not compilable here (no SDK).
-- `wisp-lantern.json` — a content-mod item (diamond-template pattern from
+- `wisp-lantern.json` — a content-mod item (amethyst-shard-template pattern from
   the official content-mods page) of the kind an `item_display` would show
   as the visible body of a "new" mob (Q2 fallback).
 
@@ -282,7 +339,27 @@ official toolchain is uninstallable while `horizon-rust/horizon` 404s.
   content mods can declare entity/effect types (the linked
   `modpacks.md#registries-02-data-driven-blocks-items-and-mob-effects`
   section is behind the 404).
-- In-game behaviour needing a live test once the toolchain exists: spawn
-  from item-use hooks, the `invisible` look on vanilla clients, display
-  interpolation fidelity, 1024-mob performance, and despawn rates of
-  long-lived NPC mobs.
+- Live behaviour needing a test once the toolchain exists (template: the
+  fork's own `tests/entities.toml` script format — `command`, `strike`,
+  `interact`, `ticks`, `expect.*` — read, not run):
+  1. Spawn from an item-use hook. Steps: claim a staff id, give it to the
+     player, right-click (`used`), assert the `spawn` call returns an id
+     and the mob exists at the target position. Pass: id returned, no
+     mid-tick error, mob listed afterwards.
+  2. The `invisible` look on a vanilla client. Steps: spawn an
+     `invisible` mob with a name and one `item_display` riding it; join
+     with a vanilla client and with a Horizon client carrying the content.
+     Record yes/no: base body hidden, nameplate shown, display shown.
+     Pass: vanilla sees the display but not the base (or record exactly
+     what it sees — the point is to fix the Q5 caveat).
+  3. Display interpolation. Steps: `move` a riding display 10 blocks with
+     interpolation 60; record on video whether the client glides or jumps.
+     Pass: smooth glide, no rubber-banding of the ridden mob.
+  4. 1024-mob performance. Steps: spawn 1024 tagged mobs, record mean tick
+     time over 100 ticks with and without them. Pass: mod-tick overhead
+     under 5 ms on the test machine (small against the 50 ms tick budget;
+     re-pick with the maintainer if the hardware differs).
+  5. NPC despawn rates. Steps: spawn 10 `no_ai` villager-kind mobs, leave
+     the area for 10 minutes, count `removed` events. Pass: zero unexpected
+     despawns within interaction range; otherwise NPCs need a re-spawn or
+     anchor rule.

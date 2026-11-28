@@ -1,5 +1,4 @@
 {
-  "_comment": "Spike 03 sketch — UNCHECKED (no toolchain). Content-mod item in the documented api=0.2 format: a vanilla template plus rarity. An item_display riding an invisible mod mob would show this item's model as the mob's visible, custom-textured, blocky body (Q2 fallback). Names/models/textures follow the official Content mods page; model and texture files omitted, not guessed.",
   "template": "minecraft:amethyst_shard",
   "rarity": "uncommon"
 }
