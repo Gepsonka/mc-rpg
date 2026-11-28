@@ -1,0 +1,69 @@
+# Feasibility: what Horizon's mod API allows
+
+Research date: 2026-11-28. Sources: the official docs at playhorizon.dev (Mods and data packs, Make a mod, The manifest, Mod code, Content mods, APIs at a glance, FAQ, How Horizon is built).
+
+**Limits of this research.** The deepest references were not reachable that day: the modding book (hooks, Parts, attachments, client and rendering how-to) and the `horizon-mod-api` rustdoc live in the `horizon-rust/horizon` GitHub repo, which returned 404, and the shader and stability pages on the docs site said they could not be loaded from GitHub. Anything marked **Unverified** is inferred from page titles and summaries. The Phase 0 spikes close these gaps before any subsystem commits to a design.
+
+## What Horizon is
+
+- A clean-room rewrite of Minecraft: Java Edition **26.3** in Rust, with a native client and a dedicated server. Renderer is built on wgpu.
+- Needs your own copy of Minecraft: Java Edition 26.3; it contains no Mojang code or assets. Vanilla 26.3 clients can join a Horizon server.
+- Young and fast-moving: releases several times a day, version 0.2.x.
+- **Java mods do not run.** No Fabric, NeoForge or Forge jars.
+
+## The mod system
+
+All mods ship as one `.hmod` file (a zip with a `horizon-mod.toml` manifest). Mod API version **`api = "0.2"`**, stability **experimental**: it may change in any release.
+
+| Kind | What it is | Safety |
+|---|---|---|
+| **Content mod** | Data and assets only: blocks, items, recipes, loot tables, tags, models, textures, structures, template pools | Data only |
+| **Native mod** | A Rust crate implementing `mod_api::Hooks`, compiled by the launcher on the player's machine | Not sandboxed. Player opts in. Registry listing needs a security review |
+| **WebAssembly mod** | The same Rust source built to `mod.wasm`, sandboxed with time and memory limits | Sandboxed |
+
+A mod is native or WebAssembly, never both; a code mod can sit beside a content mod. A WebAssembly mod cannot use the native route or any API item marked *Not on wasm*. Manifest `side` is `client`, `both` or `server`. Mods can declare `[dependencies]` with versions, and a dependency may be `optional = true`. Players on a server must run the same content mods and both-sides code mods as the server.
+
+## Per-subsystem assessment
+
+Legend: **Confirmed** = stated in the docs. **Likely** = the docs name the building block but not the exact capability. **Unverified** = needs a spike. **Risk** marks what could force a redesign.
+
+| Subsystem | Capability | Verdict | Notes and fallback |
+|---|---|---|---|
+| Whole project | Several independent mods with optional dependencies | **Confirmed** | Manifest `[dependencies]` supports `optional = true`; "dependencies between mods" and "call another mod" are documented topics |
+| Whole project | Shared code between mods | **Risk** | A `.hmod` packs only its own source, so path dependencies on a sibling folder do not travel. Needs a published crate, git dependency or duplication (Phase 0 tooling spike) |
+| `rpg_weapons`, `rpg_armor` | New items with models and textures | **Confirmed** | `data/<id>/horizon/item/<name>.json` copies a vanilla item (`template`), may change `max_stack_size` and `rarity`; models and item models as in a resource pack |
+| `rpg_weapons` | Six rarity tiers with green to gold names | **Partly** | The engine has four (`common` to `epic`) and colours the name. We colour all six in code (tooltip or name text) |
+| `rpg_weapons` | Fixed stats (damage, speed) | **Unverified** | Content items change only stack size and rarity. Stats come from code (attack hooks) or from vanilla components if exposed |
+| `rpg_weapons` | Necromancer and bard weapons | **Likely** | Item plus use hooks. Summoning needs entity spawning and ally AI (see `rpg_mobs`) |
+| `rpg_runes` | **Per-item data** (slots, engraved runes) | **Risk, unverified** | Docs list attachments for a player, an entity, a block entity, a chunk or a level. Item stacks are not on the list. Fallbacks: pre-baked item variants (does not scale), or data kept on the player keyed by an item id |
+| `rpg_runes` | Replacing vanilla enchantments | **Unverified** | Needs hooks to block or remove enchanting and anvil enchantments |
+| `rpg_runes` | Rune table block and its screen | **Unverified** | Block is content; a custom screen is unverified. Fallback: a vanilla container menu |
+| `rpg_armor` | Armour runes and stat effects | **Likely** | Depends on per-item data and damage hooks |
+| `rpg_mastery` | Per-player persistent mastery | **Likely** | Attachments on the player; hooks on attack, kill and block break (tools) |
+| `rpg_skills` | Hotkeys and skill icons | **Unverified** | Client key reading is documented. Client-to-server messages, custom HUD and icons are not described. Server must re-check every skill use |
+| `rpg_fx` | 3D effects on held items | **Risk, unverified** | Docs list "draw, play sounds, read keys" for client mods. A Shader API 0.2 exists, but shader packs were pulled on 2026-10-24 over a licensing issue and are being rewritten. Particle and held-item hooks are not described. Fallback ladder: rune-specific item models, server-driven vanilla particles, client drawing hooks, then shaders |
+| `rpg_regions` | Strength by distance from spawn | **Likely** | Pure code plus hooks. Custom biomes are unverified, but region strength does not need them |
+| `rpg_regions` | Corruption spread and visuals | **Likely** | Block changes and effects via hooks |
+| `rpg_loot` | Scaled loot | **Likely** | Loot tables are confirmed in content mods; scaling by region needs code |
+| `rpg_mobs` | New entity types with own models and AI | **Risk, unverified** | "Entity types" are a recognised category, but content mods have no entity format, and the Java-mod carry-over page lists mobs as not carried over. Fallback: re-skinned, re-tuned vanilla mobs driven by hooks |
+| `rpg_bosses` | Phases, arenas, summoning, scaling with nearby players | **Likely** | Hooks plus entity access; boss bar API unverified. Depends on `rpg_mobs` outcome |
+| `rpg_npcs` | NPCs with dialogue and trade | **Likely** | Villager-like entities with interaction hooks. Custom models depend on the entity answer. Custom dialogue UI is unverified; fallback chat and menus |
+| `rpg_economy` | Gold currency | **Confirmed** | An item from a content mod. Shops need menu or interaction hooks |
+| `rpg_reputation` | Local reputation, crime detection | **Likely** | Per-player attachment plus damage, theft and container hooks |
+| `rpg_quests` | Quest engine, notice boards | **Likely** | Code, per-player attachments, block and NPC interaction |
+| `rpg_quests` | Journal UI | **Unverified** | Custom screen unverified. Fallback: a written book or chat output |
+| `rpg_settlements` | Villages, towns, castles | **Confirmed** | Content mods can carry structures, template pools and structure sets and extend vanilla village pools |
+| `rpg_settlements` | Roads and signposts connecting settlements | **Risk, unverified** | Vanilla structures do not connect to each other. Needs worldgen code or road pieces placed by a hook |
+| `rpg_dungeons` | Underground dungeons, procedural via jigsaw pools | **Confirmed** | Template pools give procedural layouts |
+| `rpg_dungeons` | Sky and hell dungeons, boss lairs, keys | **Likely** | Structure sets for high altitude and the Nether; keys are items plus hooks |
+| `rpg_story` | Campaign logic | **Likely** | Code on top of the other mods |
+| All | Multiplayer | **Confirmed** | A client whose content mods differ from the server's is refused on join |
+
+## Constraints to design around
+
+1. **The mod API is experimental and pinned to Nightly builds.** Expect breakage. We pin a build and upgrade on purpose.
+2. **No data-pack worldgen, loot, recipes or advancements.** Data packs support only functions, predicates and item modifiers today. Custom content goes through content mods.
+3. **Content-mod blocks and items are template-based.** Behaviour needs code.
+4. **Native mods are not sandboxed.** Prefer WebAssembly where the API allows.
+5. **Licence.** The docs disagree: the FAQ says MIT, "How Horizon is built" says LGPL-3.0-or-later for new work. Check the repo before choosing ours.
+6. **Missing API.** The docs ask for an issue on `horizon-rust/horizon` titled `mod API: …`.

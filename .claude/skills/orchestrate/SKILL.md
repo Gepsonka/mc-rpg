@@ -22,12 +22,12 @@ If a `GITHUB_TOKEN` environment variable is set it may be read-only. The scripts
 ## 1. Pick tickets
 
 1. Always read each issue's title and body before writing its notes; never infer an issue from its number.
-2. Work in the order of the README roadmap (section 6): Phase 0 spikes first, because their answers (item data, entities, client rendering) decide how later tickets are built. Skip issues that are closed, labeled `decision` or `epic`, already have an open PR, or already have a `.orchestrator/issue-<n>/` folder that is not archived.
+2. Work in the order of `docs/roadmap.md` (the GitHub milestones M0 to M7): the M0 spikes first, because their answers (item data, entities, client rendering, world generation) decide how later tickets are built. Skip issues that are closed, labeled `decision` or `epic`, already have an open PR, or already have a `.orchestrator/issue-<n>/` folder that is not archived. Each mod has an `epic` issue and a `mod: <id>` label; implementation tickets are written when the mod's milestone starts.
 3. Confirm the batch with the user before dispatching, unless they already named the tickets.
 
 **Parallelism**
 - Run at most 3 agents at once.
-- Never run two agents in parallel that are likely to touch the same files: the same mod, the same module, the shared `lang/en_us.json`, `horizon-mod.toml`, or the same registry/tag files.
+- Each ticket is scoped to one standalone mod (`mods/<id>/`) or to `docs/`, so tickets for different mods can run in parallel. Never run two agents in parallel on the same mod, or on the same file in `docs/` (for example `docs/feasibility.md`: spikes that both update it are run one after another, or told to append only their own rows).
 - A ticket that depends on a Phase 0 answer waits for that ticket's merge.
 
 ## 2. Dispatch

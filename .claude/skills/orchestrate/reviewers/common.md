@@ -19,4 +19,4 @@ Hard rules:
    `<repo>/.claude/skills/orchestrate/scripts/review-verdict.sh N <your kind> PASS|FAIL "one-line summary"`
    Check that the worktree HEAD is still the commit you started with; if the coding agent pushed in the meantime, say so and review again.
 
-Project references you can lean on: `<repo>/README.md` (vision in section 1, the feasibility table in 2.3 saying which Horizon API features are confirmed and which are unverified, game design in 3, architecture in 4, roadmap in 6), and the Horizon docs at https://playhorizon.dev/docs/make-a-mod , /docs/mod-code and /docs/content-mods.
+Project references you can lean on: `<repo>/README.md` (overview), `docs/design.md` (the maintainer's design decisions and open questions), `docs/architecture.md` (one standalone mod per subsystem, the rules and contracts), `docs/feasibility.md` (which Horizon API features are confirmed and which are unverified), `docs/roadmap.md`, and the Horizon docs at https://playhorizon.dev/docs/make-a-mod , /docs/mod-code and /docs/content-mods.
