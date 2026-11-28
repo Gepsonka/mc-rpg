@@ -1,5 +1,4 @@
 {
-  "note": "SKETCH, NOT CHECKED. Hand-written 2026-11-28 for spike 04; no toolchain was available to run cargo horizon-mod check. Content-mod item declaration format per the official Content-mods page (data/<id>/horizon/item/<name>.json: template, max_stack_size, rarity). Path if used: data/rpg_fx/horizon/item/rune_blade.json. Only common..epic rarities exist in the engine; mythic+ colouring is code-side (see feasibility).",
   "template": "minecraft:diamond_sword",
   "max_stack_size": 1,
   "rarity": "epic"
