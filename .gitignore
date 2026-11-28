@@ -1,0 +1,6 @@
+# orchestrator state (logs, sessions, verdicts); worktrees live outside the repo
+.orchestrator/
+# Rust / Horizon mod tooling
+target/
+.horizon/
+*.hmod
