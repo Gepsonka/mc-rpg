@@ -1,0 +1,38 @@
+# Sketch: rune-table script test (NOT run — harness unavailable)
+#
+# Style copied from the fork snapshot's cells harness
+# (crates/horizon-mod-sdk/examples/cells/tests/items.toml): join, place the
+# table block, hold the weapon, use it on the table, expect the menu and the
+# feedback, reload the mod, expect the engraving to survive (it lives on the
+# stack, not in the mod). Adapt block/item ids and hook names to the official
+# 0.2 API once the book is readable. `rpg_runes` claims the weapon ids and
+# keeps slot counts + engraved runes in its own per-stack bytes
+# (see ../02-item-data.md and rune-data.rs for the payload layout).
+
+# The player starts beside the rune table they place: 0 63 0.
+[[step]]
+join = "Alex"
+place = { x = 0, y = 63, z = 0, state = "rpg_runes:rune_table" }
+
+# One common sword in the main hand (slot 0): two rune slots by rarity.
+[[step]]
+hold = { item = "rpg_weapons:sword_common" }
+
+# A use on the table opens the engraving menu (used-on-block with the
+# weapon's held-stack; the mod checks the block is its table).
+[[step]]
+use-item = { item = "rpg_weapons:sword_common", on = { x = 0, y = 63, z = 0, state = "rpg_runes:rune_table" } }
+expect.menu = "rune_table"
+
+# Engraving a fire rune fills slot 0 (menu click sketch).
+[[step]]
+click = { menu = "rune_table", slot = 10 }
+expect.told = ["Alex: Engraved fire I (slot 1 of 2)"]
+
+# The bytes survive a restart of the mod: they are on the stack, not in it.
+[[step]]
+reload = true
+
+[[step]]
+command = "runes"
+expect.feedback = "Slots: 2, engraved: fire I"
