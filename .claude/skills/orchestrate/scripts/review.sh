@@ -122,6 +122,15 @@ has_horizon_mod() { cargo horizon-mod --help > /dev/null 2>&1; }
 if [[ "$ONLY" == "static" ]]; then
   check "committed (clean worktree)" test -z "$(git status --porcelain)"
   check "merges cleanly with $BASE" git merge-tree --write-tree HEAD "origin/$BASE"
+  # docs/feasibility.md: every row of the table is one physical line with the same number of cells as the header.
+  if [[ -f docs/feasibility.md ]]; then
+    check "feasibility.md table rows well-formed" awk -F'|' '
+      /^\| Subsystem/ { t=1; cols=NF }
+      t && /^\|/ { if (NF != cols) { print "row at line " NR " has " NF-2 " cells, header has " cols-2; bad=1 } }
+      t && !/^\|/ && NF { print "text inside the table at line " NR; bad=1 }
+      t && !/^\|/ { exit }
+      END { exit bad }' docs/feasibility.md
+  fi
   for d in $(crate_dirs); do
     check "cargo fmt --check ($d)" bash -c "cd '$d' && cargo fmt --check"
     check "cargo clippy ($d)" bash -c "cd '$d' && cargo clippy --all-targets -- -D warnings"
