@@ -1,0 +1,42 @@
+# Sketch: rune-table script test (NOT run — harness unavailable)
+#
+# Models the fork snapshot's script-test shape (step parts `hold`,
+# `use-item ... on`, `click`; `expect` keys `told`, `feedback` — see
+# crates/horizon-mods/src/testing.rs; there is no `expect.menu` key).
+# Uses ONLY the item-hook path: the table does not take the block's use,
+# so right-clicking it with the claimed weapon fires `used-on-block`
+# (a claimed block use would swallow the item hook instead).
+# The `use-item ... on` step mirrors the cells harness's staff-on-cell
+# step, but here the table claims no `uses`, so the game really delivers
+# the item hook. Steps and expectations are illustrative, not verified.
+
+# The player starts beside the rune table they place: 0 63 0.
+[[step]]
+join = "Alex"
+place = { x = 0, y = 63, z = 0, state = "rpg_runes:rune_table" }
+
+# One common sword in the main hand (slot 0): two rune slots by rarity.
+[[step]]
+hold = { item = "rpg_weapons:sword_common" }
+
+# Right-click the table while holding the sword: `used-on-block` fires
+# with the sword's bytes, the mod checks the block is its table and
+# opens the engraving menu (announced here via tell).
+[[step]]
+use-item = { item = "rpg_weapons:sword_common", on = { x = 0, y = 63, z = 0, state = "rpg_runes:rune_table" } }
+expect.told = ["Alex: Engraving menu (2 slots)"]
+
+# Engrave a fire rune into slot 0 (menu click sketch).
+[[step]]
+click = { menu = "rune_table", slot = 10 }
+expect.told = ["Alex: Engraved fire I (slot 1 of 2)"]
+
+# The bytes survive a restart of the mod: they are on the stack, not in it.
+# NOTE: unverified — assumed from the cells test's expectation (read, not run);
+# the harness's `reload` step is not confirmed to preserve stack bytes.
+[[step]]
+reload = true
+
+[[step]]
+command = "runes"
+expect.feedback = "Slots: 2, engraved: fire I"
