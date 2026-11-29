@@ -1,0 +1,9 @@
+id = "rpg_skills_sketch"
+name = "Skill hotkeys sketch"
+version = "0.0.0"
+description = "Spike 05 illustration: how a skill hotkey could be registered, read and forwarded."
+authors = ["Horizon RPG"]
+api = "0.1"
+side = "client"
+capabilities = ["input", "network"]
+experimental = ["input", "network"]

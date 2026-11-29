@@ -1,0 +1,9 @@
+id = "rpg_runes_table_server_sketch"
+name = "Rune table server sketch"
+version = "0.0.0"
+description = "Spike 05 illustration: the server half re-validating every engraving request."
+authors = ["Horizon RPG"]
+api = "0.3"
+side = "server"
+capabilities = ["network", "players"]
+experimental = ["network"]
