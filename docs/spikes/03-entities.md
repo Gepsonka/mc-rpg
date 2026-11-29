@@ -29,7 +29,7 @@ official 0.2 API.
 
 ## Verdicts
 
-### 1. No (fork); Could not verify (official): can a code or content mod register a new entity type?
+### 1. No — can a code or content mod register a new entity type?
 
 **Fork: No.** A server mod spawns only vanilla kinds. The `spawn` row says
 "an error for an unknown kind" (`docs/api/mods-reference.md:1404`), and
@@ -38,7 +38,7 @@ official 0.2 API.
 and no `entity` entry in the content-mod fence, which the fork states as:
 "It adds blocks and items by declaring them in
 `data/<id>/horizon/block/*.json` and `data/<id>/horizon/item/*.json`, each
-copying a vanilla template" (`docs/mods.md:398-400`). `docs/modpacks.md:177`
+copying a vanilla template" (`docs/mods.md:399-401`). `docs/modpacks.md:177`
 schedules "Entities: types, attributes, AI goals and brains, spawning" for
 API **0.5**, i.e. not built even in the fork. Read, not run: fork WIT
 (`crates/horizon-mod-sdk/wit/horizon.wit:1426-1486`), the reference
@@ -80,7 +80,7 @@ entity internals (new types, custom hitboxes) is unverified. The project
 rule stands regardless: prefer WebAssembly where the API allows
 (`docs/feasibility.md`, constraint 4).
 
-### 2. No; Partly via display overlays (fork): own model, textures and animations in the blocky style?
+### 2. No — own model, textures and animations in the blocky style?
 
 **Fork: No custom entity models.** "Not yet. Free model files
 (Blockbench/GeckoLib): a display is a block, an item or text"
@@ -104,9 +104,9 @@ item with a custom blocky model and texture**, so the visible part of a
 body, **and only on clients that have the content mod**: registries (new
 blocks and items) are not synced — "a vanilla client joins but does not
 see a server mod's blocks" (`docs/mods.md:1509-1512`; likewise `:1356`)
-— and the official docs refuse clients whose content mods differ. A
-vanilla client without the content would see at most the invisible base
-mob and none of the custom model. Displays of vanilla blocks/items/text
+— and the official rule refuses clients whose content mods differ, so a
+vanilla client may be refused at join; if it joins without the content it
+would see at most the invisible base mob and none of the custom model. Displays of vanilla blocks/items/text
 need no extra content and stay vanilla-visible (see Q5). Animation is
 limited to per-tick `teleport`/`push` steering plus the
 client interpolating display transforms (up to 59 ticks per `move`); there
@@ -117,7 +117,7 @@ blocks and items (confirmed, content-mods page), which is exactly what the
 display fallback consumes — but whether the official 0.2 API exposes
 `invisible` mobs and ridable displays is behind the 404.
 
-### 3. Partly (steering, no goals); attributes No except health: custom AI, attack patterns, phases and attributes?
+### 3. Partly — custom AI, attack patterns, phases and attributes?
 
 **Fork: no AI-goals API and no pathfinding API.** "Not yet … the mod's own
 AI goals (it moves a mob with `teleport` and `push` each tick)"
@@ -158,7 +158,7 @@ minions later" is implementable as spawn-health + hurt divisor per tag;
 **Official docs: Could not verify.** Parts ("give your own entities
 behaviour") may cover some of this; the chapter is unreachable.
 
-### 4. Partly: no natural-spawn rules; manual spawning and summoning Likely (fork)
+### 4. Partly — natural spawn rules, manual spawning and summoning?
 
 **Fork: no natural-spawn rules.** Nothing in `entities` hooks spawns by
 biome/region/structure; `game-events` explicitly lists "mob spawns and
@@ -172,8 +172,10 @@ per-tick hook + online-player positions + `get-biome` + `spawn`, capped at
 1024 mobs per mod and 32 spawns per call
 (`docs/mods.md:1279-1288`). So `rpg_regions` strength tiers can drive a
 spawn director (biome-appropriate kind, spawn-health scaled by distance).
-Cost: every candidate position needs a loaded chunk, and `spawn` fails
-"where the game can't take it". Mob cap and despawn behaviour are vanilla
+Cost: `get-biome` returns none where no chunk is loaded
+(reference `:823`), so every candidate position needs a loaded chunk;
+separately, `spawn` fails "where the game can't take it", i.e. in the
+hooks the game runs mid-tick (reference `:1404`). Mob cap and despawn behaviour are vanilla
 (a despawned mod mob fires `removed`, reference `:1418-1432`).
 
 **Summoning (necromancer minions, boss summoning): Likely.** `spawn` works
@@ -182,7 +184,7 @@ from "commands, ticks, joins, menu clicks, block events"
 right-click summon or a boss add-phase is straightforward. Restriction: no
 spawning "in the hooks the game runs mid-tick (`entity_hurt` and the item
 hooks' blows)". Item `used`/`used-on-block` are heard "at the tick's end"
-(`docs/mods.md:1155-1163), i.e. *not* mid-tick, so a necromancer staff
+(`docs/mods.md:1155-1163`), i.e. *not* mid-tick, so a necromancer staff
 that summons on right-click should be allowed — but this combination was
 not exercised by any example that was run (the fork's examples were read
 only) and needs an in-game test. Note the item-use path needs the mod to
@@ -194,7 +196,7 @@ a non-sneaking player: "a sneaking player keeps vanilla's use"
 page; data-pack worldgen is explicitly "not applied from data packs yet",
 mods page).
 
-### 5. Partly (fork, needs in-game confirmation); Could not verify (official): sync to clients and vanilla-client view
+### 5. Partly — sync to clients and vanilla-client view?
 
 **Fork: Partly.** Server mods "use only vanilla messages, so any client,
 vanilla or Horizon, can join" (`docs/mods.md:1500-1512`). What that covers
@@ -213,13 +215,14 @@ depends on what the mob shows:
   of a content-mod item) needs the content mod on the client. Registries
   (new blocks and items) are not synced: "a vanilla client joins but does
   not see a server mod's blocks" (`docs/mods.md:1509-1512`; likewise
-  `:1356`), and the official docs refuse clients whose content mods
-  differ. A vanilla client without the content would see at most the
-  invisible base mob and none of the custom model.
+  `:1356`), and the official rule refuses clients whose content mods
+  differ — so a vanilla client may be refused at join in the first place.
+  If it does join, it would see at most the invisible base mob and none
+  of the custom model.
 
-So the earlier draft's "the registry-sync gap does not apply here" was
-wrong: it does not apply to plain-kind mobs, but it squarely applies to
-custom-model mobs. Two further caveats needing an in-game check: the
+The registry-sync gap does not apply to plain-kind mobs, but it squarely
+applies to custom-model mobs. Two further caveats needing an in-game
+check: the
 `invisible` flag's exact look on a vanilla client, and health-bar/name
 fidelity for `set-health`-driven phases.
 
@@ -228,7 +231,7 @@ runs on both sides must match the server's" and mismatched content mods
 are refused on join (mods page; content-mods multiplayer section) — but
 the entity-sync path is behind the book.
 
-### 6. Partly: villager-like NPC with dialogue and trade?
+### 6. Partly — villager-like NPC with dialogue and trade?
 
 **Fork: Partly.** The test sandbox itself allows `villager` as a mod-mob
 kind (`docs/mods.md:289`), and any mob with `takes_use` fires
@@ -251,7 +254,7 @@ UI on vanilla clients.
 principle (Parts chapter unreachable; custom screens unverified — see spike
 05).
 
-### 7. Partly: a limited re-skin, not brand-new mobs — how far does the fallback go?
+### 7. Partly — a limited re-skin, not brand-new mobs: how far does the fallback go?
 
 **Conflict with design section 9.** `docs/design.md` §9 decides "brand
 new models and AI (not re-skins)". That is unmet without upstream entity
@@ -324,8 +327,9 @@ official toolchain is uninstallable while `horizon-rust/horizon` 404s.
 - `sentinel-sketch.rs` — the per-tick steer / hurt-scale / right-click loop
   in the fork's server-mod shape, every call annotated with its fork
   citation. Illustrates Q3–Q6, not compilable here (no SDK).
-- `wisp-lantern.json` — a content-mod item (amethyst-shard-template pattern from
-  the official content-mods page) of the kind an `item_display` would show
+- `wisp-lantern.json` — a content-mod item (an amethyst-shard item in the
+  same shape as the official content-mods page's diamond example) of the
+  kind an `item_display` would show
   as the visible body of a "new" mob (Q2 fallback).
 
 ## Open questions
@@ -346,15 +350,20 @@ official toolchain is uninstallable while `horizon-rust/horizon` 404s.
      player, right-click (`used`), assert the `spawn` call returns an id
      and the mob exists at the target position. Pass: id returned, no
      mid-tick error, mob listed afterwards.
-  2. The `invisible` look on a vanilla client. Steps: spawn an
-     `invisible` mob with a name and one `item_display` riding it; join
-     with a vanilla client and with a Horizon client carrying the content.
-     Record yes/no: base body hidden, nameplate shown, display shown.
-     Pass: vanilla sees the display but not the base (or record exactly
-     what it sees — the point is to fix the Q5 caveat).
+  2. Vanilla-client view of displays. Steps: (a) join the server with a
+     vanilla client and record yes/no whether it joins at all — under the
+     official rule (clients whose content mods differ are refused) a
+     refusal is a valid outcome; (b) if it joins, spawn two riding
+     `item_display`s on one mob, one of a vanilla item (a nether star) and
+     one of the content-mod item; (c) repeat with a Horizon client carrying
+     the content mod as the control. Record base-body and nameplate
+     visibility as observations only. Pass: the vanilla client sees the
+     nether-star display and not the content-item display; the control
+     client sees both. Fail: anything else.
   3. Display interpolation. Steps: `move` a riding display 10 blocks with
-     interpolation 60; record on video whether the client glides or jumps.
-     Pass: smooth glide, no rubber-banding of the ridden mob.
+     interpolation 60 while logging its position each tick over a
+     20-second run. Pass: no position jump of more than one block between
+     consecutive ticks, and no rubber-banding of the ridden mob.
   4. 1024-mob performance. Steps: spawn 1024 tagged mobs, record mean tick
      time over 100 ticks with and without them. Pass: mod-tick overhead
      under 5 ms on the test machine (small against the 50 ms tick budget;

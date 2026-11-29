@@ -12,9 +12,9 @@ official toolchain is uninstallable while `horizon-rust/horizon` returns
   with fork citations in its comments. Shows what
   answers Q3 (AI/attributes), Q4 (summoning), Q5 (vanilla-visible sync)
   and Q6 (NPC interaction) in the fork. Not compilable here; the official
-  0.2 shape (`mod_api::Hooks` + Parts) differs. Health 40.0 and the
-  divisor 3.0 are the sketch author's own numbers (the fork's example and
-  its test use 20 health).
+  0.2 shape (`mod_api::Hooks` + Parts) differs. Health 40.0 is the sketch
+  author's own number (the fork's example and its test use 20 health; the
+  divisor default of 3.0 is the fork's own).
 - `wisp-lantern.json` — a content-mod item in the documented 0.2 format
   (vanilla template + rarity, cf. the official "Content mods" page). This
   is the kind of item an `item_display` riding an invisible mob would show

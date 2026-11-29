@@ -10,8 +10,9 @@
 // (entity_died + effects) is described in ../03-entities.md Q7, not coded
 // here. Adapted from
 // crates/horizon-mod-sdk/examples/cells (docs/mods.md "Mobs of the mod").
-// Numbers below (health 40.0, divisor 3.0) are the sketch author's own;
-// the fork's example and its test use 20 health.
+// Numbers below: health 40.0 is the sketch author's own number (the fork's
+// example and its test use 20 health); the divisor default of 3.0 is the
+// fork's own (cells/src/lib.rs:1393).
 
 use horizon_mod_sdk::server::{ModEntity, Player, SpawnOptions, entities};
 
