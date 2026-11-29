@@ -1,0 +1,10 @@
+# UNBUILT, UNCHECKED sketch manifest (official-format keys only).
+id = "strength_provider"
+name = "Strength Provider (sketch)"
+version = "0.1.0"
+description = "Stand-in for rpg_regions: answers region strength queries."
+authors = ["Horizon RPG"]
+license = "MIT"
+api = "0.2"
+side = "server"
+capabilities = ["registries"]

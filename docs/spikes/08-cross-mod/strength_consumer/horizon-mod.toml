@@ -1,0 +1,13 @@
+# UNBUILT, UNCHECKED sketch manifest (official-format keys only).
+id = "strength_consumer"
+name = "Strength Consumer (sketch)"
+version = "0.1.0"
+description = "Stand-in for rpg_loot: queries strength, falls back to a default alone."
+authors = ["Horizon RPG"]
+license = "MIT"
+api = "0.2"
+side = "server"
+capabilities = ["registries"]
+
+[dependencies]
+strength_provider = { version = "^0.1", optional = true }
