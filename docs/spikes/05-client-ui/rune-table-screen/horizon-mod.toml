@@ -1,0 +1,9 @@
+id = "rpg_runes_table_sketch"
+name = "Rune table screen sketch"
+version = "0.0.0"
+description = "Spike 05 illustration: opening a widget screen from a server message and sending button presses back."
+authors = ["Horizon RPG"]
+api = "0.1"
+side = "client"
+capabilities = ["ui", "network"]
+experimental = ["ui", "network"]

@@ -1,0 +1,9 @@
+id = "rpg_skills_bar_sketch"
+name = "Skill bar HUD sketch"
+version = "0.0.0"
+description = "Spike 05 illustration: a skill bar from HUD shapes (item icons plus fill cooldown bars)."
+authors = ["Horizon RPG"]
+api = "0.1"
+side = "client"
+capabilities = ["render"]
+experimental = ["render"]
