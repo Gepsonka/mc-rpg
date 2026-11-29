@@ -70,7 +70,7 @@ The M0 spikes exist to turn each "unverified" into a yes, a no or a fallback bef
 | **M6** | Bosses and story |
 | **M7** | Polish and release |
 
-Detail: [docs/roadmap.md](docs/roadmap.md). Work is tracked in this repository's GitHub issues and milestones.
+Detail: [docs/roadmap.md](docs/roadmap.md). Decisions taken so far: [docs/decisions.md](docs/decisions.md). Work is tracked in this repository's GitHub issues and milestones.
 
 ## Repository layout
 

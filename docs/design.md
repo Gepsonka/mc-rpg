@@ -25,6 +25,7 @@ The guiding rule for structure is in the README: every big subsystem is its own 
 
 **Open**
 - Where the corruption comes from, and the final antagonist.
+- The corruption system itself needs more design (see section 11 and [decisions.md](decisions.md)).
 - How the five opening bosses connect to the story (see section 10).
 
 ---
@@ -167,6 +168,9 @@ The guiding rule for structure is in the README: every big subsystem is its own 
 - Mob roster per region.
 - This is the biggest API risk in the project: see the README feasibility table.
 
+**Decided after M0 (2026-11-29, [decisions.md](decisions.md))**
+- The maintainer does **not** accept re-skinned vanilla mobs as a stand-in. `rpg_mobs` (and `rpg_bosses`, which need real entities) wait for a complete mob mod system upstream: new entity types with their own models and AI. Until then they are blocked, not started.
+
 ---
 
 ## 10. Bosses
@@ -196,6 +200,10 @@ The guiding rule for structure is in the README: every big subsystem is its own 
 - Consequences at each reputation step (prices, guards, refusal of service, being attacked).
 - Whether crimes spread to neighbouring settlements.
 - How roads are generated between settlements (see README feasibility).
+
+**Decided after M0 (2026-11-29, [decisions.md](decisions.md))**
+- Roads are **runtime-built**: paved lazily near players, in loaded chunks only (remote roads do not exist until someone goes there).
+- Corruption (sections 1 and 11) **needs more design** before any implementation: what spreads, how it advances, what it does to blocks, mobs and settlements, and how a player stops it. The simple block-level proposal from spike 6 is not accepted yet. Tracked in the issue "Design: the corruption system".
 
 ---
 

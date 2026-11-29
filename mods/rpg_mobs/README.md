@@ -1,6 +1,6 @@
 # rpg_mobs: Mobs
 
-> **Status:** planning. Nothing is implemented yet. Milestone **M3** in the [roadmap](../../docs/roadmap.md).
+> **Status:** planning and **blocked**: the maintainer decided (2026-11-29, [decisions.md](../../docs/decisions.md)) not to build re-skinned vanilla stand-ins, so this mod waits for a complete mob mod system upstream. Nothing is implemented yet. Milestone **M3** in the [roadmap](../../docs/roadmap.md).
 
 ## What it is
 

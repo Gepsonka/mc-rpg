@@ -46,8 +46,8 @@ Contracts are **data first**, code second, so a mod needs to know as little as p
 
 | Contract | Idea |
 |---|---|
-| **Rarity** | Six ids: `common`, `uncommon`, `rare`, `epic`, `legendary`, `mythic`. Items are marked by item tags (`rpg:rarity/rare`) so any mod can read an item's rarity without importing another mod. |
-| **Element** | Element ids (`earth`, `water`, `fire`, `blood`, `sun`, `void`, …) as tags and ids, so runes, skills, mobs and effects agree on names. |
+| **Rarity** | Six ids: `common`, `uncommon`, `rare`, `epic`, `legendary`, `mythic`. **Provisional (decision 2, [decisions.md](decisions.md)):** the tag ids are not fixed. A shared `rpg:` namespace is impossible (one namespace per mod), and server-side tag reading is unverified on the official API. Until it is verified, each mod declares an item's rarity in its own data and exposes a query. See the draft in [contracts.md](contracts.md). |
+| **Element** | Element ids (`earth`, `water`, `fire`, `blood`, `sun`, `void`, …) as ids, so runes, skills, mobs and effects agree on names. **Provisional:** same rule as rarity (declared in each mod's own data plus a query until tag reading is verified). |
 | **Item data** | Per-item data (rune slots, engraved runes) lives under the owning mod's namespace. Whether Horizon allows per-item data is the biggest open API question (see [feasibility.md](feasibility.md)). |
 | **Region strength** | `rpg_regions` exposes a strength value for a position; `rpg_loot` and `rpg_mobs` read it if installed and use vanilla-like defaults if not. |
 | **Events** | Mods call each other through Horizon's mod-to-mod calls ("call another mod") or shared tags and data, never through reaching into internals. |

@@ -9,10 +9,10 @@ Order rule: build what other mods lean on first, and keep each mod usable alone 
 | **M0: Foundations and API spikes** | Know what Horizon allows. Repo tooling, a hello-world mod, and findings in `docs/spikes/` | none (spikes only) |
 | **M1: Gear core** | Weapons with six tiers, runes and the rune table, armour | `rpg_weapons`, `rpg_runes`, `rpg_armor` |
 | **M2: Combat progression** | Mastery, hotkey skills, rune visual effects | `rpg_mastery`, `rpg_skills`, `rpg_fx` |
-| **M3: World strength** | Regions with distance scaling and corruption, scaled loot, new mobs | `rpg_regions`, `rpg_loot`, `rpg_mobs` |
+| **M3: World strength** | Regions with distance scaling, scaled loot. Corruption waits for its design task; `rpg_mobs` is **blocked** until upstream has a complete mob mod system (decision 1) | `rpg_regions`, `rpg_loot` (`rpg_mobs` blocked) |
 | **M4: People** | NPCs, gold and shops, reputation, quests and journal | `rpg_npcs`, `rpg_economy`, `rpg_reputation`, `rpg_quests` |
 | **M5: Places** | Villages, towns, castles, roads, dungeons | `rpg_settlements`, `rpg_dungeons` |
-| **M6: Bosses and story** | Boss framework, the five opening bosses, the campaign | `rpg_bosses`, `rpg_story` |
+| **M6: Bosses and story** | Boss framework, the five opening bosses, the campaign. `rpg_bosses` is **blocked** with `rpg_mobs` (decision 1); `rpg_story` can start with quests and dialogue and gains bosses later | `rpg_bosses` (blocked), `rpg_story` |
 | **M7: Polish and release** | Balance, performance, the modpack, registry submission | all, `packs/horizon-rpg` |
 
 ## M0: spikes

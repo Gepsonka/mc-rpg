@@ -38,7 +38,9 @@ Nearly everything below comes from a **third-party snapshot** of Horizon (`Qwern
 
 ## Decisions for you
 
-Each decision has my recommendation. Nothing is final until you say so.
+**Decided on 2026-11-29 (see [decisions.md](decisions.md)):** 1 no re-skinned mobs, wait for a complete mob mod system; 2 tag namespace decided after server-side tag reading is verified; 3 runtime roads accepted; 4 corruption needs more design (not accepted yet); 5 effect settings accepted temporarily; 6 gear scope, 7 experimental level and 8 code mod mode accepted as recommended. The list below is the original text, kept for the reasoning.
+
+Each decision has my recommendation.
 
 1. **Mobs.** Accept re-skinned vanilla mobs (invisible vanilla body plus display models) for M3, or wait for upstream entity types. *Recommend:* accept now, design the mob data so a real entity type can replace the body later. Ask upstream for entity types (the spikes list the `mod API:` titles).
 2. **Tag namespace** (`docs/architecture.md` uses `rpg:rarity/rare`; one namespace per mod makes a shared `rpg` namespace impossible). Options: (a) shared `c:rarity_<tier>` tags, (b) each owning mod publishes its own tags (for example `rpg_weapons:rarity/rare`), (c) query the owning mod over the message bus. *Recommend:* decide after server-side tag reading is verified on the official API; until then each mod declares rarity and element in its own data and exposes a query.
