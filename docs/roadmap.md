@@ -28,6 +28,8 @@ Each spike ends with a findings document in `docs/spikes/` and an update of [fea
 7. **Combat and game hooks:** damage and attack hooks, blocking vanilla enchanting, summoning, boss bars, per-player attachments, multiplayer behaviour.
 8. **Cross-mod calls:** optional dependencies in practice, mod-to-mod calls, and the contract style in `docs/architecture.md`.
 
+**M0 status:** all eight spikes are merged. Their results and the decisions waiting on the maintainer are in [m0-summary.md](m0-summary.md).
+
 ## Later milestones
 
 Each mod gets an epic issue now. Its detailed tickets are written when its milestone starts, using what the spikes found. The design for every mod is in [design.md](design.md).

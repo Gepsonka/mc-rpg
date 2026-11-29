@@ -48,7 +48,7 @@ A modpack, `packs/horizon-rpg`, will install them all together.
 
 ## What Horizon allows (summary)
 
-Research from 2026-11-28; the full per-subsystem table is in [docs/feasibility.md](docs/feasibility.md).
+Research from 2026-11-28, completed by the eight M0 spikes: the short version, with the decisions waiting on the maintainer, is [docs/m0-summary.md](docs/m0-summary.md); the full per-subsystem table is in [docs/feasibility.md](docs/feasibility.md). Everything from the spikes is from a third-party snapshot of Horizon and not yet confirmed for the official API.
 
 - **Confirmed:** content mods can add items (with rarity and models), blocks, recipes, loot tables and **structures with template pools**, so towns, castles and procedural dungeons are possible. Mods can depend on each other optionally.
 - **Big risks, unverified:** per-item data (needed for runes), brand-new entity types with their own models and AI (needed for mobs and bosses), 3D effects and custom client UI (rune effects, skill icons, quest journal, rune table), and roads between settlements.
