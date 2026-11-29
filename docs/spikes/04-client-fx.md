@@ -1,6 +1,6 @@
 # Spike 04: Client rendering and 3D effects
 
-Date: 2026-11-28. Question: what can `rpg_fx` use for a different visual
+Date: 2026-11-29. Question: what can `rpg_fx` use for a different visual
 effect per rune combination on held items, in the blocky style?
 
 Sources and their API versions (they differ — every finding below says
@@ -23,8 +23,8 @@ which one it comes from):
   `crates/horizon-mod-sdk/examples/`, example content mod
   `crates/horizon-mod-sdk/examples/ruby-content`). **A fork-only
   finding is at best "Likely": present in the snapshot, read, not
-  run, and not confirmed against the official 0.2 API.** Nothing from
-  the clone was built, run, or modified.
+  run, and not confirmed against the official 0.2 API.** All fork
+  evidence below is from reading files, not from running code.
 
 The two sketches beside this document (`04-client-fx/`) are unchecked
 against `cargo horizon-mod check` and against the official 0.2 API;
@@ -141,9 +141,9 @@ Iris/OptiFine packs load from `shaderpacks/` and are picked in Options
 > Horizon Settings > Shader Packs; the Shader API reference page body
 itself still fails to load from GitHub.
 
-Fork: API 0.1, experimental. The 2026-10-24 removal is confirmed
-("the earlier shader pack code was removed on 2026-10-24",
-`docs/api/shaders.md:1-12`); the rewrite has three stages only —
+Fork: API 0.1, experimental. The 2026-10-24 removal is stated in
+the fork's `docs/api/shaders.md:1-12` ("the earlier shader pack code
+was removed on 2026-10-24"); the rewrite has three stages only —
 `sky`, `material` (terrain surfaces, not entities, block entities or
 particles), `post` — with `shared` WGSL, `override`-constant options,
 hot reload and a GPU-time overlay; option values other than defaults,
@@ -167,8 +167,8 @@ Shader packs tab; the Content-mods page documents that multiplayer
 refuses mismatched content mods. The 0.2 limits below are therefore
 fork-snapshot only.
 
-Fork limits (`mods-reference.md`, `docs/mods.md:155-200`, read, not
-run):
+Fork: engine caps (`docs/api/mods-reference.md`, limits rows cited
+below; `docs/mods.md:155-200`, read, not run):
 
 - HUD shapes: 1024 per mod, kept until replaced.
 - `effects`: at most 128 per hook call; one particle up to 500
@@ -187,22 +187,30 @@ run):
   ~85 ns, coords-hud tick 2.3 µs). A runaway mod is stopped alone.
 
 Configuration limits (the point that matters for design section 7's
-"always visible, but configurable"): **`spawn-particle` takes a
-dimension, not a player** (`mods-reference.md:1597`), and displays
-are sent to every player in the dimension
-(`mods-reference.md:1055`). Only `play-sound-to` addresses one player.
-The mod-to-mod `network` channel is Horizon-to-Horizon only
-(`docs/mods.md:124`: "a mod's own client↔server channel ... only
-between the two halves of the same mod"), so a client settings page
-cannot reach the server half. That means "configurable" is a
-**global server flag** (the `config` file entry or a server command)
-**plus each player's vanilla Particles slider** — a per-player Off or
-Reduced for server-driven particles and orbit displays is **not
-possible** with the API shown. Fallback: ship a server-side
-Full / Reduced / Off flag that scales counts and hides displays
-server-wide, document the vanilla Particles slider as the per-player
-escape hatch, and use `play-sound-to`-style per-player routing only
-where the API offers a per-player function.
+"always visible, but configurable"): a per-player preference **can**
+reach the server half — the fork documents a client-to-server channel:
+`network.send`: "Client mods: sends the same to the server half of the
+mod" (`crates/horizon-mod-sdk/wit/horizon.wit:1389-1413`,
+`docs/api/mods-reference.md:1330-1360`), "Network and screens"
+(`docs/mods.md:1203`), exercised by
+`examples/cells/tests/network.toml`. It is `api = "0.3"`,
+experimental, fork-only (not confirmed for official 0.2), and works
+only with a Horizon client against a Horizon server (vanilla ends are
+skipped, sends to them are an error). But the **effect APIs** are
+addressed dimension-wide: **`spawn-particle` takes a dimension, not a
+player** (`mods-reference.md:1593`), and displays are sent to every
+player in the dimension (`mods-reference.md:1055`). Only
+`play-sound-to` addresses one player. So a per-player Off or Reduced
+for server-driven particles and orbit displays is **still not possible**
+— the cause is the effect APIs, not a missing channel. That leaves
+"configurable" as a **global server flag** (the `config` file entry
+or a server command) **plus each player's vanilla Particles slider**.
+Fallback: ship a server-side Full / Reduced / Off flag that scales
+counts and hides displays server-wide, read per-player preferences over
+`network` where a Horizon-only setup allows it but apply them by
+gating what is sent (e.g. per-player sound cues via `play-sound-to`),
+and document the vanilla Particles slider as the per-player escape
+hatch.
 
 The crowded-fight budget and its pass/fail item are under "Performance
 budget" below.
@@ -252,41 +260,56 @@ from building blocks" (see "Conflict with design section 7").
 ### 6. Partly — Rank the effect options from cheapest to richest
 
 Official docs: silent on ranking; the order below follows cost (what
-the engine does per frame) with richness noted separately. Rungs 2–4
-are fork-snapshot only (`api = "0.3"`, experimental server mods) and
-not confirmed for official 0.2.
+the engine does per frame), cheapest first, with richness noted
+separately per rung.
+
+Fork: `docs/mods.md:800-810` (particles/sounds as game packets),
+`docs/api/mods-reference.md:1567-1600` (`effects`), `:1051-1090`
+(`displays`), `:459-593` (`render` HUD shapes), and the `cells` orbit
+pattern (`crates/horizon-mod-sdk/examples/cells/src/lib.rs:855-885`,
+tests `examples/cells/tests/item-displays.toml`, `effects.toml`,
+present in the fork snapshot, read, not run). Rungs 2–4 are fork
+`api = "0.3"` experimental server/client capabilities, not confirmed
+for official 0.2; rung 1 is content format shared with official 0.2;
+rung 5 is official 0.2 per the APIs page but player-side only.
 
 1. **Item-model variants** (content only) — cheapest. Bake-time cost,
-   ~zero runtime; static per-variant look (shape, texture, tint,
-   glint). Cannot generate combinations at runtime.
-2. **Server-driven vanilla particles** (`effects`) — cheap per spawn.
+   ~zero runtime. Richness: static per-variant look (shape, texture,
+   tint, glint); cannot generate combinations at runtime.
+2. **Client HUD drawing** (`render`) — near-free. Shapes persist
+   client-side until replaced, no per-frame call. Richness: low —
+   screen-space only, the wrong layer for world effects, the right
+   layer for UI-adjacent extras (icons, frames). Hidden with F1.
+3. **Server-driven vanilla particles** (`effects`) — cheap per spawn.
    Packets, so they reach Horizon and vanilla clients alike; honour
-   the player's Particles setting unless `always-show`. No new
-   shapes; items, trails and vibrations are not sent.
-3. **Display entities** (`displays`) — moderate. Interpolated
-   orbits/auras/cores from real models (the `cells` orbit pattern);
-   cost is a server tick update plus entity bandwidth; 1024 per mod;
-   cannot ride players or hands; updates in the example lag up to 10
-   ticks by design.
-4. **Client HUD drawing** (`render`) — cheap but screen-space only:
-   the wrong layer for world effects, the right layer for
-   UI-adjacent extras (icons, frames). Hidden with F1.
+   the player's Particles setting unless `always-show`. Richness:
+   medium — coloured bursts and auras, but no new shapes; items,
+   trails and vibrations are not sent.
+4. **Display entities** (`displays`) — moderate. Interpolated
+   orbits/auras/cores from real models (the `cells` orbit pattern).
+   Richness: high — real 3D models moving smoothly. Cost is a server
+   tick update plus entity bandwidth; 1024 per mod; cannot ride
+   players or hands; updates in the example lag up to 10 ticks by
+   design.
 5. **Shaders** — richest pixels, but global, player-opt-in, not
    shippable or drivable per item by a mod, and the API just broke
    (0.1 → 0.2). Out of scope.
 
 Who sees what: particles and sounds reach vanilla clients too (they
-are the game's own packets, `docs/mods.md:800-810`); vanilla block
-displays (scaled `minecraft:` cubes) likewise travel as vanilla
-entities, but a display showing a **mod** item or model, and any
-item-model variant or held-item look, shows only on clients running
-the same content mod (fork: "a Horizon client needs the same `.hmod`
-on", `docs/mods.md:1356`; official Content-mods page: multiplayer
-needs matching content mods).
+are the game's own packets, `docs/mods.md:800-810`). Vanilla block
+displays (scaled `minecraft:` cubes) should likewise reach vanilla
+clients — inference: the fork only says displays are vanilla entities
+sent to players in the dimension (`mods-reference.md:1055`), and a
+vanilla client renders vanilla display entities with vanilla models.
+A display showing a **mod** item or model, and any item-model variant
+or held-item look, shows only on clients running the same content mod
+(fork: "a Horizon client needs the same `.hmod` on",
+`docs/mods.md:1356`; official Content-mods page: multiplayer needs
+matching content mods).
 
 Recommendation (corrected for the Q5 finding): use option 1 for a
-**small fixed set** of signature variants, option 2 for per-combination
-colour/element coding, option 3 for a few signature auras — not
+**small fixed set** of signature variants, option 3 for per-combination
+colour/element coding, option 4 for a few signature auras — not
 "option 1 for every rune combination".
 
 ## Conflict with design section 7
@@ -309,10 +332,12 @@ pieces, not hand-made per combination. Against the findings:
   Item-model variants are pre-baked per combination and do not scale
   to a combinatorial rune set; the driving value has no confirmed
   writer (Q5).
-- **"Always visible, but configurable" is global-plus-vanilla-slider
-  only.** No per-player Off/Reduced for particles or orbit displays
-  (Q4). Displays re-sent on a 10-tick cadence and the 1024-per-mod
-  cap bound what crowded fights can show (see budget).
+- **"Always visible, but configurable" is global-flag-plus-vanilla-slider
+  only.** A per-player preference can reach the server half over the
+  fork's `network` channel (Q4), but the effect APIs stay
+  dimension-wide, so no per-player Off/Reduced for particles or
+  orbit displays. Displays re-sent on a 10-tick cadence and the
+  1024-per-mod cap bound what crowded fights can show (see budget).
 
 Buildable first set: glowing blades → pre-baked model variants
 (small fixed set); orbiting cubes → display entities around the
@@ -321,8 +346,10 @@ particles; auras → particles or a display core; trails → not
 buildable. The maintainer must decide: cut trails and first-person
 orbits, or file the upstream `mod API:` issues below and wait; cap
 the supported rune-combination space to what pre-baked variants plus
-particle colour-coding can express; and accept global-only effect
-configuration.
+particle colour-coding can express; and accept that configuration is
+a global server flag plus the vanilla Particles slider, since
+per-player effect toggles are not possible with dimension-wide effect
+APIs (Q4).
 
 ## Performance budget (crowded fights)
 
@@ -334,7 +361,7 @@ re-`move`d every 10 ticks (2 updates/second each, following the
 `cells` refresh that avoids flicker).
 
 - Displays: X = N × M = **32 displays**, far under the 1024-per-mod
-  cap; per-tick `move_` calls average 6.4/second, each a cheap
+  cap; `move_` calls total 64/second (3.2 per tick), each a cheap
   client-interpolated update (client takes at most 59 ticks per move).
 - Particles: each carrier gets at most 40 particles/second (two
   `spawn-particle` calls of 20, well under the 128-effects-per-call
@@ -353,38 +380,54 @@ Exceeding the budget falls back to: fewer orbiters per carrier
 (M = 2), slower refresh (every 20 ticks), particle counts halved by
 the global Reduced flag (Q4) — never to `always-show` spam.
 
-## Test plan (deferred questions; run in game once the tool works)
+## Test plan (run in game once the tool works)
+
+Setup for steps 1–2 and 5–7: one Horizon server with the test
+server mod installed, and Horizon clients holding the test rune
+weapon. Steps needing 8 carriers (step 7) use 8 signed-in Horizon
+clients on one LAN server (or harness-driven bots, one per carrier,
+each holding the weapon); every client runs the same content mod, as
+multiplayer requires.
 
 1. set-data switches the held variant. Server mod claims a content
-   item, writes `set-data` on the held slot, watches the carrier's
-   client. Expected: the held model switches variant. Pass: visible
-   within 1 tick of the write; fail: no switch within 20 ticks.
-2. set-data bytes reach the item-model resolver. After step 1,
-   check whether a `select` on a matching component changes.
+   item and writes `set-data` on the carrier's held slot; take a
+   screenshot of the carrier's client one second after the change
+   and read the server log line for the write. Expected: the held
+   model switches variant. Pass: the screenshot shows the new
+   variant and the log confirms the write; fail: old variant still
+   shown.
+2. set-data bytes reach the item-model resolver. Repeat step 1 with
+   a `select` tree keyed on the `horizon:<mod_id>` component and on
+   `minecraft:custom_model_data`; after each write, screenshot the
+   held item and dump the stack's components from the server log.
    Expected: unknown. Pass: the outcome is recorded with evidence
-   (resolver input dump or "no path found"); fail: inconclusive.
-3. Who writes `custom_model_data` at official 0.2. Look up the
-   modding book/rustdoc once reachable. Pass: a named API, or a filed
-   `mod API:` issue; fail: still unknown after the lookup.
-4. effects, displays and config exist unchanged at 0.2. Compare the
-   0.2 reference against the fork names. Pass: same names and
-   semantics, or a recorded diff; fail: unchecked.
-5. A display orbit follows a moving player. Carrier walks a straight
+   (screenshot plus component dump showing which key, if any, the
+   resolver read); fail: inconclusive.
+3. A display orbit follows a moving player. Carrier walks a straight
    20 s path while the server re-`move`s 4 displays every 10 ticks
-   from `players.online` positions. Expected: the orbit stays
-   centred on the carrier. Pass: position error under **0.5 blocks**
-   over the 20 s (half a block keeps the orbit visibly attached at
+   from `players.online` positions; record carrier and display
+   positions from the server log. Expected: the orbit stays centred
+   on the carrier. Pass: position error under **0.5 blocks** over
+   the 20 s (half a block keeps the orbit visibly attached at
    third-person distance); fail: error at or above 0.5 blocks, or
    visible flicker from despawn/respawn.
-6. Particle caps at Particles = Minimal. Spawn 500-count dust with
+4. Particle caps at Particles = Minimal. Spawn 500-count dust with
    and without `always-show`. Expected: the player's setting is
    honoured by default. Pass: `always-show = false` renders strictly
    fewer sprites than `always-show = true` under Minimal; fail:
    counts equal, or the game ignores the setting.
-7. Crowded-fight budget. 8 carriers × 4 displays moved every 10 ticks
+5. Crowded-fight budget. 8 carriers × 4 displays moved every 10 ticks
    + 320 particles/second (see budget). Pass: median frame time drop
    ≤ 5% versus baseline, no display flicker, no fuel-limit trips in
    the log; fail: any of the three.
+
+## Official-docs checks to repeat when the book is reachable
+
+- Who writes `custom_model_data` at official 0.2 (book/rustdoc
+  lookup). Done when: a named API, or a filed `mod API:` issue.
+- effects, displays, config and network exist unchanged at 0.2
+  (reference comparison against the fork names). Done when: same
+  names and semantics, or a recorded diff.
 
 ## Missing from the Horizon mod API (proposed upstream titles)
 
