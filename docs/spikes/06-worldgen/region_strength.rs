@@ -1,9 +1,7 @@
-//! Region strength from distance to a region origin (spike 06, Q6).
+//! Not compiled against the official API: standalone pure game logic with
+//! no engine and no mod API, tested with `rustc --test`.
 //!
-//! Uses no mod API and is not compiled against the official API: pure game
-//! logic, tested standalone with `rustc --test`.
-//!
-//! Pure game logic: no engine, no mod API. The point of this file is that the
+//! Region strength from distance to a region origin (spike 06, Q6). The point of this file is that the
 //! strength mapping itself is trivially cheap (a few float ops) and easy to
 //! unit-test; the open question was never the maths, it is where the origin
 //! comes from (no world-spawn query in the API seen so far — see

@@ -1,6 +1,6 @@
 {
   "type": "minecraft:jigsaw",
-  "biomes": "#rpg_dungeons/has_sky_dungeon",
+  "biomes": "#rpg_dungeons:has_sky_dungeon",
   "terrain_adaptation": "beard_thin",
   "start_height": { "absolute": 180 },
   "start_pool": "rpg_dungeons:sky_dungeon/entrance",

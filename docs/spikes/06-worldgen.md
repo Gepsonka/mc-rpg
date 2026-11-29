@@ -139,8 +139,7 @@ structure set starts independently per chunk
 `crates/horizon-world/src/worldgen/structure/` finds no road, path or
 linking logic. The fork server API has no worldgen or chunk-generation
 hook — `world` is post-generation read/patch only
-(`horizon.wit:668-691`; the "Not there yet" list in
-`docs/api/mods.md:86-107` names worldgen-adjacent work as future). The
+(`horizon.wit:668-691`). The
 old fallback ("road pieces placed by a hook") therefore cannot mean a
 worldgen hook. Streets *inside* one settlement are Likely: vanilla
 villages build streets as jigsaw pool pieces, and the fork's code
@@ -165,8 +164,10 @@ Proposed upstream issues below.
 
 ### 5. Could not verify — custom biomes or code-driven generation
 
-Official docs: silent on custom biomes and on generation hooks in the
-reachable pages (book unreachable).
+Official docs: `/docs/make-a-mod` and `/docs/mods` list world
+generation as content-mod data while data packs do not apply it yet;
+silent on custom biomes and on generation hooks in the reachable
+pages (book unreachable).
 
 Fork: `docs/modpacks.md:251-254` states "Mod biomes, noise and density
 functions are not carried yet" — but that page is about carrying
@@ -175,7 +176,8 @@ code mod may declare, so it does not settle the question. The fork
 server API read has no worldgen or chunk-generation hook (Q4
 evidence); the only generation-adjacent knobs are static data
 (sets/pools/tags). Whether official 0.2 `Hooks`/`Parts` add any is
-unknown (rustdoc unreachable).
+unknown (rustdoc unreachable) — fork snapshot only, not confirmed
+for 0.2.
 
 Fallback (no redesign needed either way): place structures with
 vanilla biome tags (`06-worldgen/biome_tag_example.json`); compute
@@ -237,7 +239,11 @@ only, not confirmed for 0.2).
 
 Fallback: corrupt at block level (frontier tracked in `saved-data` /
 chunk-or-level attachments — quotas in Q6), keep a per-chunk
-corruption tag the other mods read instead of a true biome rewrite,
+corruption tag the other mods read instead of a true biome rewrite.
+Sizing: one byte per chunk (stage 0–255) for 10,000 tracked chunks is
+about 10 KiB, 1% of the 1 MiB `saved-data` budget — but the 256-key
+cap means tags must be packed into few keys (one key per region
+with a packed chunk map), never one key per chunk.
 and sell the visuals with block changes plus particles/sounds (fork
 `effects` capability: `docs/mods.md` "Particles and sounds" —
 dimension-local, players within range; single-player window included
@@ -246,7 +252,7 @@ as a guest of its server). Proposed upstream issues below.
 ## Test plan (for once the tool and the 0.2 API are reachable)
 
 Each item states the step, the expected result and the pass/fail
-threshold. Nothing below was run (tool and API unreachable).
+threshold. This plan has not been carried out.
 
 1. Structure acceptance: put `06-worldgen/structure_example.json`,
    `structure_set_example.json`, `template_pool_example.json` and
