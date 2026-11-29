@@ -14,3 +14,9 @@ refuses unknown keys — so these files must be rewritten from the
 official SDK (`.horizon/sdk/`) once it is reachable, before anything
 is built from them. The per-file test plan is section "Test plan" in
 `../05-client-ui.md`.
+
+Stubs (marked `STUB` in the sources): `rune-table-server` stands in
+mastery storage with a fixed map, the player position with
+`(0, 64, 0)`, and inventory ownership with `true`; `skill-bar` holds
+a static demo view instead of network-fed timers. Nothing in these
+folders is wired to real game state.

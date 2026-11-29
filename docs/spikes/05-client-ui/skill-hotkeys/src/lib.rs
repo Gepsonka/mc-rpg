@@ -12,7 +12,7 @@ use horizon_mod_sdk::{
 const SKILL_KEYS: [(&str, &str, &str); 3] = [
     ("skill-1", "Use skill 1", "key.keyboard.g"),
     ("skill-2", "Use skill 2", "key.keyboard.v"),
-    ("skill-3", "Use skill 3", "key.keyboard.c"),
+    ("skill-3", "Use skill 3", "key.keyboard.b"),
 ];
 
 #[derive(Default)]

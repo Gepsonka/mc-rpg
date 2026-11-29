@@ -14,7 +14,7 @@ Each question below carries an `Official docs:` line and a `Fork:` line.
   lists "Draw, play sounds, read keys" and "Let players change options"
   as things a code mod can do, but both link to modding-book pages on
   `github.com/horizon-rust/horizon`, which returns HTTP 404 (checked
-  2026-11-28 and 2026-11-29; the GitHub API record for the repo 404s
+  2026-11-29; the GitHub API record for the repo 404s
   the same way). So the official side names the area; the detail is
   not reachable there.
 - `Fork:` — a third-party snapshot of Horizon (commit b98aa12,
@@ -101,7 +101,8 @@ detail is reachable on the official side.
 Fork: `docs/api/mods-reference.md:276` (`## hud`) and `:459`
 (`## render`), `set-hud` at `:583`;
 `crates/horizon-mod-sdk/wit/horizon.wit:78` (`interface hud`) and `:282`
-(`interface render`); `docs/mods.md:92` (the `render` capability row);
+(`interface render`); `docs/mods.md:92` (the `render` capability row)
+and `:186` (budgets: 1 ms per tick, 0.1 ms per frame);
 `mods/official/keystrokes/src/lib.rs:131` (`set_corner` in the frame
 hook, redrawn only when its `View` changes at `:88`).
 
@@ -150,7 +151,7 @@ Fork: `docs/api/mods-reference.md:326` (`## ui`) with `open-screen`
 at `:391`, and `## ui-events` at `:395`;
 `crates/horizon-mod-sdk/wit/horizon.wit:128` (`interface ui`) with
 `open-screen` at `:187`; `docs/mods.md:907` (server menus), `:926`
-(single-player menu limit), `:1203` ("Network and screens"), `:1256`
+(single-player menu limit), `:1203` ("Network and screens"), `:1249`
 (single-player client-half limit);
 `crates/horizon-mod-sdk/examples/cells-ui/src/lib.rs:93`
 (`network_received` opens the screen) and `:117` (`ui_select` sends
@@ -168,13 +169,13 @@ back).
   Options > Mods; opening that page fires `settings-opened`. A second
   `open-screen` while open replaces the screen, so server updates
   re-render it.
-- Not present in the snapshot's own "Not yet" list
-  (`docs/mods.md:1256`): screens beyond these widgets — no free
+- Listed in the snapshot's own "Not yet" list
+  (`docs/mods.md:1249`): screens beyond these widgets — no free
   layout, no textures, no sliders, no text input (so no search box, no
   naming, no typed dialogue replies); no way to tell whether a
   player's client runs the mod's client half (a screen opened for one
   without it just does not show).
-- Single-player limits (`docs/mods.md:926`, `:1256`): server `menus`
+- Single-player limits (`docs/mods.md:926`, `:1249`): server `menus`
   for the window's own player in in-frame single player, and the
   client half running in in-frame single player (the server mod and
   its client half would share an id in one game), are both "not yet".
@@ -223,7 +224,10 @@ script with `net`, `select`, `expect.net`, `expect.screen` steps).
   They travel as one custom payload channel in the play state,
   announced by the server in configuration — needing nothing from a
   vanilla client — and work in single player (the window is a client
-  of its own server), on LAN and on dedicated servers.
+  of its own server), on LAN and on dedicated servers. Single-player
+  modes differ: this covers single player running its own server (the
+  window as a client of it); the in-frame server-thread single player
+  lacks the client half (`docs/mods.md:1249`, see Q3).
 - Server→client: `network::send_to(player, channel, bytes)`, heard as
   `network_received(channel, bytes)`. Client→server:
   `network::send(channel, bytes)`, heard as
@@ -299,9 +303,9 @@ books.
    custom screens to the chest-menu fallback from the start.
 2. HUD, hotkeys and custom screens exist only for players who run the
    client mod. A screen opened for a client without the half just does
-   not show, and the server cannot detect that (`docs/mods.md:1256`);
+   not show, and the server cannot detect that (`docs/mods.md:1249`);
    the client half in in-frame single player is likewise "not yet"
-   (`:1256`), as are server menus for the window's own player in
+   (`:1249`), as are server menus for the window's own player in
    in-frame single player (`:926`). `docs/design.md` never says who
    sees what; custom registries (blocks, items) are not synced to
    vanilla clients, and client mods only work for players who run
@@ -323,9 +327,8 @@ books.
    table requires the client mod.
 5. `docs/design.md` §5 leaves "hotbar-like bar or radial" open. The
    fork's `quad` shape (any four-cornered shape —
-   `docs/api/mods-reference.md:496`) could draw a radial menu, and
-   `claim-wheel` (`docs/api/mods-reference.md:407` area, `input`
-   section) could drive its selection. Decision: bar first (simpler,
+   `docs/api/mods-reference.md:503`) could draw a radial menu, and
+   `claim-wheel` (`docs/api/mods-reference.md:455`, `claim-wheel` row) could drive its selection. Decision: bar first (simpler,
    matches the sketch), radial later — or the reverse; the spike
    supports either.
 
@@ -357,17 +360,22 @@ threshold. None of this has been run.
 8. Rebind: change the key in Options > Mods, restart, press the new
    key. Pass: the new binding fires and `horizon-mods.txt` holds a
    `key.<mod>.<name>` entry that wins; fail: default still fires.
-9. Per-frame HUD cost: set 1024 HUD shapes, sample the `frame` hook
-   over 600 frames. Pass: mean hook cost at or under the 0.1 ms
-   budget; fail: over budget (cut shape count or redraw on change
-   only).
+9. Per-frame HUD cost: set 1024 HUD shapes, then read the runtime's
+   per-mod average call time (`Entry::cost`, shown on the Mods page
+   per `docs/mods.md:186-192`) sampled over 600 frames. Pass: mean
+   `frame` cost at or under the 0.1 ms budget; fail: over budget
+   (cut shape count or redraw on change only).
 10. Vanilla-client menu: open a chest menu for a vanilla client.
     Pass: the menu shows and clicks reach the server; pass (expected
     negative): no custom screen appears. Fail: menu absent or click
     lost.
 11. Forged skill use: send a `skills/use` message for a skill on
-    cooldown / a locked skill. Pass: server rejects with no effect;
-    fail: any effect applies.
+    cooldown / a locked skill via the `net` step of a
+    `cargo horizon-mod test` script (the harness's message-injection
+    step, as in the `cells-ui` `tests/screen.toml`; whether the
+    harness offers the same step for the server half is still open —
+    else a scratch client build sending raw channel bytes). Pass:
+    server rejects with no effect; fail: any effect applies.
 
 ## Anything missing from the Horizon mod API
 
@@ -380,7 +388,7 @@ Proposed upstream issue titles, to be re-checked against the official
    journal cannot offer search and dialogue cannot take typed replies.
 2. `mod API: tell whether a player's client runs the mod's client half` —
    the snapshot's own "Not yet" list admits a screen opened for a
-   client without the half just does not show (`docs/mods.md:1256`);
+   client without the half just does not show (`docs/mods.md:1249`);
    the server cannot currently detect this to offer the chest-menu
    fallback automatically.
 3. `mod API: richer custom screens (free layout, textures, sliders, slots)` —
@@ -404,7 +412,7 @@ client↔server channels, per-mod storage/settings.
   (`render`), `:974` (`menus`), `:1389` (`network`);
   `docs/api/mods-reference.md:276`, `:326`, `:395`, `:407`, `:459`,
   `:1011`, `:1330`; `docs/mods.md:93`, `:907`, `:926`, `:1203`,
-  `:1227`, `:1256`, `:1356`, `:1411`, `:1471`;
+  `:1227`, `:1249`, `:1356`, `:1411`, `:1471`;
   `mods/official/zoom/src/lib.rs:82`,
   `mods/official/keystrokes/src/lib.rs:131`,
   `mods/official/recipes/src/lib.rs:334`,
@@ -412,5 +420,5 @@ client↔server channels, per-mod storage/settings.
   `crates/horizon-mod-sdk/examples/cells/src/lib.rs:1338`;
   official `https://playhorizon.dev/docs/mod-code`,
   `https://playhorizon.dev/docs/content-mods`,
-  `https://playhorizon.dev/docs/apis` (fetched 2026-11-28/29) and
+  `https://playhorizon.dev/docs/apis` (fetched 2026-11-29) and
   `https://github.com/horizon-rust/horizon` (HTTP 404).

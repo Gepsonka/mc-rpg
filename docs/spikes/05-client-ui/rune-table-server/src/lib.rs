@@ -7,7 +7,7 @@
 
 use horizon_mod_sdk::{
     network,
-    server::{Player, Registration, ServerMod},
+    server::{Player, Registration, ServerMod, UsedBlock},
 };
 use std::collections::HashMap;
 
@@ -21,6 +21,8 @@ struct RuneTableServer {
     /// in client messages are ignored; only this map counts.
     open_tables: HashMap<String, (i32, i32, i32)>,
     cooldown_until_tick: HashMap<String, u64>,
+    // STUB: fixed values stand in for mastery storage (spike: per-player
+    // attachments) and a resource pool; the checks below read this map.
     mastery: HashMap<String, u32>,
     resource: HashMap<String, u64>,
     tick: u64,
@@ -43,23 +45,37 @@ impl RuneTableServer {
     }
 
     fn player_pos(_player: &Player) -> (i32, i32, i32) {
-        // Real code reads the server-side player position here.
+        // STUB: real code reads the server-side player position here.
         (0, 64, 0)
     }
 
     fn owns_item(_player: &Player) -> bool {
-        // Real code checks the server-side inventory here.
+        // STUB: real code checks the server-side inventory here.
         true
     }
 }
 
 impl ServerMod for RuneTableServer {
     fn init() -> Result<(Self, Registration), String> {
-        Ok((RuneTableServer::default(), Registration::new()))
+        Ok((RuneTableServer::default(), Registration::new().on_tick()))
     }
 
     fn tick(&mut self, tick: u64) {
+        // Runs only because init registered on_tick; without it self.tick
+        // would stay 0 and the cooldown check below would never change.
         self.tick = tick;
+    }
+
+    fn block_uses() -> Vec<String> {
+        // The rune table block this sketch claims (cf. the cells pattern:
+        // block_used opens, client_message only answers).
+        vec!["rpg_runes:rune_table".into()]
+    }
+
+    fn block_used(&mut self, player: &Player, b: &UsedBlock) {
+        // The ONLY writer of open_tables: a right-click the server saw.
+        // Client messages never touch this map.
+        self.open_tables.insert(player.id.clone(), (b.x, b.y, b.z));
     }
 
     fn client_message(&mut self, player: &Player, channel: &str, data: &[u8]) {
