@@ -32,6 +32,8 @@ click = { menu = "rune_table", slot = 10 }
 expect.told = ["Alex: Engraved fire I (slot 1 of 2)"]
 
 # The bytes survive a restart of the mod: they are on the stack, not in it.
+# NOTE: unverified — assumed from the cells test's expectation (read, not run);
+# the harness's `reload` step is not confirmed to preserve stack bytes.
 [[step]]
 reload = true
 

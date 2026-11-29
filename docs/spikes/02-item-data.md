@@ -1,6 +1,6 @@
 # Spike 02: Per-item data (rune slots and engraved runes)
 
-Date: 2026-11-28.
+Date: 2026-11-29.
 
 **Sources and provenance.** Every finding below is labelled with where it comes from:
 
@@ -24,11 +24,10 @@ of **what the engine can do**, not as the current API. A fork-only finding is at
 why every verdict below is Could not verify or Partly, never a confirmed Yes.
 Where the fork and the official docs disagree, that is stated.
 
-**Nothing was executed.** No fork code was built or run, no game, no launcher command.
-The only executed code in this spike is `docs/spikes/02-item-data/rune-data.rs`,
-our own dependency-free sketch, compiled standalone with the machine's `rustc 1.100.1`
-(`rustc --test rune-data.rs -o /tmp/rune-data-test`), plus `curl` reads of public
-docs pages.
+**Read, not run.** No fork code was built or run; no game or launcher command was run.
+The sketch `docs/spikes/02-item-data/rune-data.rs` is our own dependency-free code,
+compiled standalone (`rustc --test rune-data.rs -o rune-data-test`, rustc 1.100.1;
+no game, no SDK), plus `curl` reads of public docs pages.
 
 ## Verdicts
 
@@ -152,7 +151,12 @@ Fork: **the owning player's client is told.** The guide (fork, `docs/mods.md:119
 The engine comment agrees (fork, `crates/horizon-client/src/game/server_mods.rs:650-653`):
 each `set-data` write goes back "into the player it belongs to, **whose client is told
 on their next flush**". A vanilla client ignores the unknown `horizon:*` component
-harmlessly, so mixed servers keep working.
+harmlessly, so the bytes survive on mixed servers. Who sees what: a vanilla client
+ignores the unknown component, but it also does not see a server mod's blocks at all
+— "A vanilla client does not see a server mod's blocks (registry sync is not built:
+a Horizon client needs the same `.hmod` on" (fork, `docs/mods.md:1356-1358`). So on
+a mixed server the rune table block and custom rune weapons are invisible (or
+placeholders) to vanilla clients; only Horizon clients with the mod see them.
 
 **The client cannot use it for tooltips.** Explicitly "Not yet" (fork,
 `docs/mods.md:1194-1199`): "the item's name or lore from its data (a charge shown in
@@ -189,7 +193,7 @@ Official docs: the short pages confirm content blocks and "behaviour" hooks in g
 (Mod code page table: "Give your own blocks, items or entities behaviour"), but name no
 crafting/anvil/grindstone hook. Book unreachable.
 
-Fork, rune-table loop: every piece exists. The table is a content-mod block (copy a
+Fork: the rune-table loop exists. The table is a content-mod block (copy a
 template with **no right-click action**, e.g. lodestone as the `cells` example does —
 otherwise the block's own vanilla use swallows the click before any item hook fires);
 its per-placement state is `block-entities` data (fork,
@@ -215,15 +219,27 @@ engraving via `set-data` on the player's slot. This mirrors the `cells`
 `item_used_on_block` pattern (fork,
 `crates/horizon-mod-sdk/examples/cells/src/lib.rs:1192-1217`, example read, not run).
 
-The alternative was rejected for a concrete reason: a block whose use a mod takes
+The two hooks are mutually exclusive: a block whose use a mod takes
 **wins over the item**, so the item hook hears nothing — "that mod hears `block_used`,
 this one nothing" (fork, `crates/horizon-mod-sdk/wit/horizon.wit:1147-1149`; game side
 at `crates/horizon-client/src/game/server_mods.rs:737-741`, "`mod_block_use` already
-ran"); and `block-use-events.used` carries **no held-slot field** (fork,
-`crates/horizon-mod-sdk/wit/horizon.wit:1238`), so the table-first route would need
-fragile slot-scanning to find the weapon. Trade-off of the chosen route: right-clicking
+ran"). The table-first route is rejected on that ground, not on slot discovery:
+the chosen route scans too. `held-stack` carries no slot (fork,
+`crates/horizon-mod-sdk/wit/horizon.wit:1089-1096`) and `used-on-block` gives none
+(fork, `horizon.wit:1153`), so the mod must find the weapon's slot itself — exactly
+what the fork's own `cells` example does: `held_slot` loops the hotbar (slots 0..9,
+armour 36..39 for helmets) for the first matching stack, with the comment "a hook
+hears the stack, not its slot, so this scans for it" (fork,
+`crates/horizon-mod-sdk/examples/cells/src/lib.rs:474-486`, comment at `:1050-1053`).
+Failure scenario: two same-id claimed weapons in the hotbar — after the menu click,
+`set-data` engraves the first match, not necessarily the held one. Mitigations:
+record the slot and the bytes at menu open and re-check the bytes are unchanged at
+click time (refuse and re-open on mismatch), or require a unique match and refuse
+to open the menu otherwise. Trade-off of the chosen route: right-clicking
 the table empty-handed or with an unclaimed item does nothing (no menu) — acceptable,
-since engraving requires holding the weapon, and the menu can say so. (A stack parked
+since engraving requires holding the weapon, and the menu can say so; and a sneaking
+player keeps vanilla's use, so sneak-click never engraves (fork,
+`docs/mods.md:1160-1164`: "a sneaking player keeps vanilla's use"). (A stack parked
 *inside* the table's own inventory could instead be rewritten whole with `items::set`,
 which takes a full item+count+components string — workable but fiddly component-string
 surgery; not the primary path.) The fork's script harness drives `use_block` and
@@ -233,9 +249,10 @@ and fail in the game — the sketch in `02-item-data/` uses only the item-hook p
 
 **Crafting / anvil / grindstone hooks: none found.** The WIT has no event or import for
 crafting results, anvil combines, grindstone removal or enchanting-table use:
-`grep -nE 'craft|anvil|grindstone' crates/horizon-mod-sdk/wit/horizon.wit` returns only
-recipe *kinds* (`crafting-shaped`, … at `:474-475`), recipe-book comments, and one
-sound id (`minecraft:block.anvil.land` at `:1669`); no hook or event. `server-events`
+`grep -nE 'crafting|anvil|grindstone' crates/horizon-mod-sdk/wit/horizon.wit` hits
+only `:474-475` (recipe kinds `crafting-shaped`/`crafting-shapeless`), `:488` (recipe
+book tab comment), `:529` (`place` comment), `:594` (crafting-grid comment) and `:1669`
+(a sound id, `minecraft:block.anvil.land`); no hook or event. `server-events`
 registration covers only tick/joins/chat/block-broken/block-placed/commands (fork,
 `crates/horizon-mod-sdk/wit/horizon.wit:1270-1338`; the client `horizon-mod` world
 follows after). The `recipes` capability is client-side, read-only plus `place` (fill
@@ -307,8 +324,12 @@ None of these removes the enchant, hence a `mod API:` proposal below.
 
 ### 7. Partly — fallback if none of this works, and what it costs
 
-Official docs: not applicable (fallbacks are our design options). Fork: evaluated
-against fork primitives; neither built.
+Official docs: not applicable (fallbacks are our design options).
+
+Fork: `saved-data` capacity bounds come from its interface (fork,
+`crates/horizon-mod-sdk/wit/horizon.wit:956-973`: 64 KiB per key, 256 keys, 1 MiB
+per mod); the identity-collision and visibility costs below are evaluated against
+fork primitives. Neither fallback built.
 
 **Fallback A — pre-baked item variants (content only).** One content item per
 (weapon × rarity × slot-count × engraved-rune combination). Cost is combinatorial:
@@ -338,7 +359,7 @@ and on the client-half `ui` screen via `network` — no inventory tooltip. Cost:
 
 ## Can the rune design in docs/design.md section 4 be built, and with what limits?
 
-Short answer: mostly, but three design decisions need the maintainer's call.
+Short answer: mostly, but the following points need the maintainer's call.
 
 1. **"Runes replace vanilla enchantments" cannot be enforced** (§6). No hook blocks the
    enchanting table, anvil or grindstone, and no API strips enchants. The maintainer
@@ -364,6 +385,11 @@ Short answer: mostly, but three design decisions need the maintainer's call.
 5. **Everything rests on the fork's experimental `item-hooks`** (`api = "0.3"`,
    experimental). If the official 0.2 API lacks it, fallbacks A/B apply with the costs
    in §7. The maintainer must decide whether M1 starts before the 0.2 book is readable.
+6. **Vanilla clients do not see mod blocks or items** (§3: fork,
+   `docs/mods.md:1356-1358` — registry sync is not built; a Horizon client needs the
+   same `.hmod`). The rune table and custom weapons are invisible to vanilla clients.
+   The maintainer must decide whether rune content requires the Horizon client, or
+   whether the design needs a vanilla-visible presentation.
 
 ## Anything missing from the Horizon mod API
 
@@ -407,14 +433,16 @@ unverified until run; the last item covers the 0.2 API gap.
    player-to-player handoff through a container). Expected: bytes travel with the stack.
    Pass: identical bytes after 3/3 trades.
 6. **Ender chest, shulker box, item frame.** Park an engraved item in each, reload the
-   world, retrieve. Expected: bytes identical. Pass: 3/3 per container; item-frame
-   result recorded either way (not verified even by reading).
+   world, retrieve. Expected: bytes identical (same codec saves the carried item).
+   Pass: identical bytes in 3/3 attempts per container; a failure re-opens the
+   container-coverage question for frame/chest-transported runes.
 7. **Claim conflicts.** Two test mods claim the same item; each writes its bytes.
    Expected: each reads back only its own bytes; hooks fire for both. Pass: no
    cross-read in 3/3 attempts.
-8. **Menu and tick budget.** Fill 41 slots with claimed stacks on 2 players; run
-   `inventory-tick`. Expected: every stack reported within ceil(n/512) ticks. Pass:
-   full coverage observed in the log.
+8. **Tick budget over 512 stacks.** Spread 600 claimed stacks across several players'
+   inventories (over the 512-per-call cap); run `inventory-tick`. Expected: every
+   stack reported within ceil(600/512) = 2 ticks, round-robin. Pass: full coverage
+   within 2 ticks in the log in 3/3 runs.
 9. **Official 0.2 re-check.** Once the modding book/rustdoc is reachable, re-check
    every Could not verify verdict above against `mod_api::Hooks`: per-stack bytes,
    tooltip contribution, crafting/anvil/grindstone/enchant hooks, whole-stack write,

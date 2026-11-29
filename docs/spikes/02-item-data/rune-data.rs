@@ -6,7 +6,7 @@
 //! Mirrors the fork snapshot's limits (4 KiB per stack) with our own cap
 //! far below it.
 //!
-//! Standalone: `rustc --test rune-data.rs` (needs no SDK, no game).
+//! Standalone: `rustc --test rune-data.rs -o rune-data-test` (needs no SDK, no game).
 
 /// Format version. Bump when the layout changes; readers reject unknown versions.
 pub const RUNE_FORMAT_VERSION: u8 = 1;
