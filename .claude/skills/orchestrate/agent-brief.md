@@ -17,7 +17,17 @@ You are implementing one GitHub issue of Horizon RPG, a fantasy action-RPG mod f
 - Everything must stay in Minecraft's blocky art style: low-resolution textures, cube/boxy models, vanilla particles unless the ticket says otherwise.
 - No Minecraft files, textures, models or code copied from the game or from other mods; make assets from scratch.
 - Game design (rarity tiers, mastery, runes, skills, and so on) follows `docs/design.md`. There is **no XP and no player levelling** in this project. If the issue is ambiguous, pick the most reasonable option that fits the design and say so in your report; never decide something the design marks **Open**.
-- A spike ticket (label `spike`) produces a findings document in `docs/spikes/` and updates `docs/feasibility.md`; it adds no feature code. Say plainly what you could verify, how, and what you could not.
+- A spike ticket (label `spike`) produces a findings document in `docs/spikes/` and updates `docs/feasibility.md`; it adds no feature code. Say plainly what you could verify, how, and what you could not. **Spike document rules (earlier spikes were sent back for each of these):**
+  1. Every question heading is `### N. <Verdict> — <question>` where `<Verdict>` is exactly one of **Yes**, **No**, **Partly**, **Could not verify**. The word "Likely" (or "fork only") goes in the body, never in the heading or in the summary table's verdict column. If the fork shows it but the official API cannot be checked, the verdict is **Could not verify** (or **Partly**), and the body says what the fork shows.
+  2. Under every question, add a line `Official docs:` saying what playhorizon.dev says, or that it is silent or the book is unreachable. Add a line `Fork:` with `path:line` evidence.
+  3. Never call anything you only read "working", "passing", "verified" or "confirmed": say "read, not run". Nothing from the fork is ever executed.
+  4. Do not put machine-specific data (local paths such as `C:/Users/...`, usernames, OS names) in committed files: write "a local read-only clone of the fork snapshot b98aa12".
+  5. In `docs/feasibility.md` keep every table row on ONE physical line and change only your own rows. The status words are Confirmed, Likely, Unverified and Risk only; do not raise a row to Confirmed or Likely on fork evidence alone (the legend means: the official docs name the building block). Use Unverified or Risk, and put "fork snapshot shows ..." in the notes.
+  6. JSON or TOML sketches contain ONLY keys the official format accepts (items: `template`, `rarity`, `max_stack_size`; the official content-mod page refuses unknown keys, so no `note` or `_comment` keys). Put "unbuilt, unchecked" labels in the markdown or a README, not inside the file. Rust sketches say in their first line that they are not compiled against the official API.
+  7. Any "live test" or "test plan" for later has numbered steps, an expected result and a pass/fail threshold per item. A list of topics is not a test plan.
+  8. Do not write process or session language in the documents ("per rule", "as instructed", "the orchestrator", "git status clean", "no processes started", "scratch removed"). State facts about the subject only.
+  9. State plainly where a finding conflicts with `docs/design.md` and what the maintainer must decide.
+  10. Claims about what a vanilla client sees: custom registries (blocks, items) are NOT synced to vanilla clients, and client mods only work for players who run them. Say who sees what.
 
 ## While you work
 
