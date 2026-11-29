@@ -1,5 +1,8 @@
 //! Region strength from distance to a region origin (spike 06, Q6).
 //!
+//! Uses no mod API and is not compiled against the official API: pure game
+//! logic, tested standalone with `rustc --test`.
+//!
 //! Pure game logic: no engine, no mod API. The point of this file is that the
 //! strength mapping itself is trivially cheap (a few float ops) and easy to
 //! unit-test; the open question was never the maths, it is where the origin
@@ -8,10 +11,12 @@
 //! its own origin (world origin, or first observed player position) and
 //! measures from that.
 
-/// Width of one strength band in blocks.
+/// Width of one strength band in blocks. Placeholder: the maintainer has
+/// not chosen the band width.
 pub const BAND_WIDTH: f64 = 512.0;
 
-/// Highest strength tier. Bands beyond this still return this value.
+/// Highest strength tier. Placeholder: the maintainer has not chosen the
+/// tier count.
 pub const MAX_STRENGTH: u32 = 5;
 
 /// Strength tier (0..=MAX_STRENGTH) for a horizontal position.
