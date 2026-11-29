@@ -28,6 +28,8 @@ Each spike ends with a findings document in `docs/spikes/` and an update of [fea
 7. **Combat and game hooks:** damage and attack hooks, blocking vanilla enchanting, summoning, boss bars, per-player attachments, multiplayer behaviour.
 8. **Cross-mod calls:** optional dependencies in practice, mod-to-mod calls, and the contract style in `docs/architecture.md`.
 
+**M1 tickets:** thirteen implementation tickets are written (issues #37 to #49: `rpg_weapons` #37-#41, `rpg_runes` #42-#46, `rpg_armor` #47-#49). They carry the label `blocked: tooling` and are held until a mod can be built and loaded; the orchestrator does not dispatch `blocked: *` tickets.
+
 **M0 status:** all eight spikes are merged. Their results and the decisions waiting on the maintainer are in [m0-summary.md](m0-summary.md).
 
 ## Later milestones

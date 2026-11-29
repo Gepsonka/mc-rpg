@@ -22,7 +22,7 @@ If a `GITHUB_TOKEN` environment variable is set it may be read-only. The scripts
 ## 1. Pick tickets
 
 1. Always read each issue's title and body before writing its notes; never infer an issue from its number.
-2. Work in the order of `docs/roadmap.md` (the GitHub milestones M0 to M7): the M0 spikes first, because their answers (item data, entities, client rendering, world generation) decide how later tickets are built. Skip issues that are closed, labeled `decision` or `epic`, already have an open PR, or already have a `.orchestrator/issue-<n>/` folder that is not archived. Each mod has an `epic` issue and a `mod: <id>` label; implementation tickets are written when the mod's milestone starts.
+2. Work in the order of `docs/roadmap.md` (the GitHub milestones M0 to M7): the M0 spikes first, because their answers (item data, entities, client rendering, world generation) decide how later tickets are built. Skip issues that are closed, labeled `decision`, `epic` or `blocked: *` (for example `blocked: tooling`: the mod build loop is not available yet; `blocked: api`: upstream support is missing), already have an open PR, or already have a `.orchestrator/issue-<n>/` folder that is not archived. Each mod has an `epic` issue and a `mod: <id>` label; implementation tickets are written when the mod's milestone starts.
 3. Confirm the batch with the user before dispatching, unless they already named the tickets.
 
 **Parallelism**
